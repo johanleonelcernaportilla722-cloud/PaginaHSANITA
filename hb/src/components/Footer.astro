@@ -7,7 +7,7 @@ const year = new Date().getFullYear();
   <footer class="pie">
     <div class="wrap pie-in">
       <div>
-        <p class="pie-marca">{hostal.nombre}</p><p class="pie-lema">{hostal.lema}</p>
+        <a href={u("/")} class="pie-logo" aria-label={`${hostal.nombre}, inicio`}><img src={u("/img/logo-hostal-anita.svg")} alt={`${hostal.nombre}, ${hostal.lema}`} width="150" height="185" loading="lazy" /></a>
       </div>
       <div>
         <p class="bendicion">{hostal.bendicion}</p>
@@ -32,8 +32,8 @@ const year = new Date().getFullYear();
 <style is:global>
 .pie{background:var(--sea-deep);color:#cfe2e3;padding:56px max(5vw,20px) 40px}
 .pie-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr);gap:28px 48px;align-items:start}
-.pie-marca{font:400 28px/1 var(--display);color:#fff}
-.pie-lema{margin-top:8px}
+.pie-logo{display:inline-block;background:#fff;padding:14px 18px;border-radius:var(--r)}
+.pie-logo img{display:block;width:132px;height:auto}
 .pie nav{display:flex;flex-direction:column;gap:6px}
 .pie a{color:#fff;text-decoration:none}
 .pie a:hover{text-decoration:underline}
