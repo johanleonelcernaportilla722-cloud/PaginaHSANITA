@@ -2,6 +2,8 @@
 // Edificio del hostal en vista isométrica (3D). Cada ventana es una habitación:
 // al tocarla se elige el cuarto y se arma el mensaje de reserva por WhatsApp.
 import { hostal, habitaciones, edificio } from "../data/hostal";
+import { fiestas, coloresLuces } from "../data/fiestas";
+import { u } from "../utils/url";
 
 const N = edificio.ancho, D = edificio.largo;
 const pisos = [...edificio.pisos].sort((a, b) => a.piso - b.piso); // de abajo hacia arriba
@@ -38,6 +40,7 @@ const espacios = pisos.flatMap((p: any, k) => {
       v: rect(cara, a0 + m, a1 - m, z0 + 0.22, z0 + 0.74),
       toldo: rect(cara, a0 + m * 0.6, a1 - m * 0.6, z0 + 0.8, z0 + 0.88),
       balcon: rect(cara, a0 + m * 0.6, a1 - m * 0.6, z0 + 0.08, z0 + 0.22),
+      luces: [0, 1, 2, 3, 4].map((i) => { const p = q(cara, a0 + m + ((w - 2 * m) * i) / 4, z0 + 0.73); return P(p[0], p[1], p[2]); }),
       txt: c, m: matriz(cara),
     });
   };
@@ -81,7 +84,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
   <span id="reservar" class="ancla" aria-hidden="true"></span>
   <div class="wrap">
     <h2>Habitaciones: elige la tuya en el edificio</h2>
-    <p class="lead">Todas con baño privado, agua caliente, TV, wifi y ventilador. Check-in desde las {hostal.checkIn}, check-out hasta las {hostal.checkOut} Toca una o varias ventanas para separar tus habitaciones y reservarlas por WhatsApp.</p>
+    <p class="lead">Todas con baño privado, agua caliente, TV, wifi y ventilador. Check-in desde la {hostal.checkIn}, check-out hasta las {hostal.checkOut} Toca una o varias ventanas para separar tus habitaciones y reservarlas por WhatsApp.</p>
 
     <div class="r3d">
       <div class="r3d-vista">
@@ -133,7 +136,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
           </g>
 
           <!-- habitaciones -->
-          {cuartos.map((c) => (
+          {cuartos.map((c, n) => (
             <g class="cuarto" tabindex="0" role="button" data-num={c.num} data-tipo={c.tipo} data-piso={c.piso} data-ubi={c.ubicacion}
                aria-label={`Habitación ${c.num}, ${c.h?.nombre ?? c.tipo}, piso ${c.piso}, ${c.ubicacion.toLowerCase()}`} aria-pressed="false">
               <title>{`Habitación ${c.num}, ${c.h?.nombre}`}</title>
@@ -141,6 +144,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
               <polygon points={c.balcon} fill="#e8dfcf"/>
               <polygon class="c-vidrio" points={c.v} fill="url(#e-vidrio)" stroke="#0a5263" stroke-width="2"/>
               <polygon points={c.toldo} fill={colorTipo[c.tipo] ?? "#0a5263"}/>
+              {fiestas.activo && <g class="f-solo" pointer-events="none">{c.luces.map((l: number[], i: number) => <circle class="f-foco" cx={l[0].toFixed(1)} cy={l[1].toFixed(1)} r="2.8" fill={coloresLuces[(n * 5 + i) % 4]} />)}</g>}
               <text transform={`matrix(${c.m} ${c.txt[0]} ${c.txt[1]})`} text-anchor="middle" class="c-num">{c.num}</text>
             </g>
           ))}
@@ -152,6 +156,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
               <p class="tipo-cab"><span class="tipo-color"></span><b>{h.nombre}</b><span class="tipo-cap">{h.capacidad}</span></p>
               <p class="tipo-det">{h.detalle}</p>
               <p class="tipo-precio">Desde <b class="km">S/ <span data-precio={h.id}>{h.precio}</span></b> la noche, <span>{cuartos.filter((c) => c.tipo === h.id).length} habitaciones</span></p>
+              <p><a class="tipo-mas" href={u(`/habitaciones/${h.id}/`)}>Ver la habitación {h.nombre.toLowerCase()}</a></p>
             </li>
           ))}
         </ul>
@@ -202,7 +207,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
   const f = document.getElementById('r3-form');
   const hab = JSON.parse(f.dataset.hab);
   const $ = (id) => document.getElementById(id);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }); // fecha de Perú, para poder reservar esta misma noche
   $('r3-in').min = hoy; $('r3-out').min = hoy;
   const sel = new Set();
   let pisoFiltro = 'todos';
@@ -337,6 +342,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
 .tipo-cap{margin-left:auto;font-size:14px;color:var(--muted)}
 .tipo-det{font-size:15px;color:var(--muted)}
 .tipo-precio b{font-size:20px}
+.tipo-mas{color:var(--sea);font-weight:600;font-size:15px}
 .leyenda{list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;margin:12px 0 0;font-size:15px}
 .leyenda span{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-2px}
 .r3d-panel{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,3vw,28px);display:grid;gap:16px;position:sticky;top:90px}

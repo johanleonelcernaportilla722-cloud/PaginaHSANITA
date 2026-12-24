@@ -9,7 +9,7 @@ export const hostal = {
   bendicion: "Mil Mil Mil Bendiciones",
   whatsapp: "51983355689", // 51 + número, sin espacios
   telefonoVisible: "+51 983 355 689",
-  email: "reservas@tuhostal.pe", // EJEMPLO
+  email: "", // tu correo real. Vacío = no se muestra
   direccion: "Pedro Reyes Barboza, Barranca 15169",
   calle: "Pedro Reyes Barboza",
   codigoPostal: "15169",
@@ -24,31 +24,38 @@ export const hostal = {
   // Condición de reserva (se muestra junto al botón de reservar y en preguntas frecuentes)
   condicionReserva: "La separación de la habitación se hace mediante pago adelantado.",
   // Link para que te dejen reseña en Google (Google Business Profile → "Pedir reseñas")
-  resenaGoogle: "https://g.page/r/TU-CODIGO/review", // EJEMPLO
+  // Vacío = el botón no se muestra.
+  resenaGoogle: "",
+  // Enlace o página de tu Libro de Reclamaciones virtual (Indecopi). Vacío = no se muestra.
+  libroReclamaciones: "",
+  // Pega el enlace completo de cada perfil. Vacío = ese enlace no se muestra.
   redes: {
-    facebook: "https://facebook.com/", // EJEMPLO
-    instagram: "https://instagram.com/", // EJEMPLO
-    tiktok: "https://tiktok.com/", // EJEMPLO
+    facebook: "",
+    instagram: "",
+    tiktok: "",
   },
 };
 
-// Habitaciones (EJEMPLO: cambia tipos, capacidad y precios)
+// Lo que incluyen todas las habitaciones
+export const incluye = ["Baño privado", "Agua caliente", "TV", "Wifi", "Ventilador"];
+
 // ===== TIPOS DE HABITACIÓN Y PRECIOS =====
-// precio = soles por noche. Cámbialo aquí y se actualiza en toda la web
+// precio = soles por noche. Ponlo IGUAL que en la hoja de Google: este es el que leen Google
+// y WhatsApp, y el que se ve antes de que cargue la hoja. Se usa en toda la web
 // (tarjetas, edificio 3D, leyenda, totales y mensaje de WhatsApp).
 export const habitaciones = [
   {
     id: "matrimonial",
     nombre: "Matrimonial",
     capacidad: "2 personas",
-    precio: 50,
+    precio: 60,
     detalle: "Cama de 2 plazas, baño privado con agua caliente, TV, wifi y ventilador.",
   },
   {
     id: "familiar",
     nombre: "Familiar",
     capacidad: "4 personas",
-    precio: 90,
+    precio: 110,
     detalle: "Dos camas de 2 plazas, baño privado con agua caliente, TV, wifi y ventilador. Ideal para familias o amigos.",
   },
 ];
@@ -195,7 +202,7 @@ export const faq = [
   },
   {
     q: "¿Cómo voy a Caral desde el hostal?",
-    a: "El desvío está en el km 184, a la altura de Supe Pueblo, y desde ahí se entra por el valle. Te recomendamos salir temprano: el sitio abre a las 9:00 a. m. y el último ingreso es a las 4:00 p. m.",
+    a: "El desvío está en el km 184, a la altura de Supe Pueblo, y desde ahí se entra por el valle. Te recomendamos salir temprano: el sitio recibe visitas de 9:00 a. m. a 4:00 p. m., el recorrido toma unas dos horas y conviene ingresar a más tardar a las 3:00 p. m.",
   },
   {
     q: "¿Y a la Fortaleza de Paramonga?",

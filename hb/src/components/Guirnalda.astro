@@ -1,0 +1,29 @@
+---
+// Guirnalda de luces de la portada (solo se ve en fiestas)
+import { coloresLuces } from "../data/fiestas";
+const W = 160, H = 24, ondas = 4; // 4 ondas = 640 px, y se repite
+let cable = "M0 4";
+const focos: { x: number; y: number; c: string }[] = [];
+for (let i = 0; i < ondas; i++) {
+  cable += ` Q${i * W + W / 2} ${4 + H * 2} ${(i + 1) * W} 4`;
+  for (let k = 1; k <= 5; k++) {
+    const t = k / 6;
+    focos.push({ x: Math.round(i * W + t * W), y: Math.round(12 + H * 4 * t * (1 - t)), c: coloresLuces[focos.length % 4] });
+  }
+}
+---
+<div class="f-luces f-solo" aria-hidden="true">
+  <svg width="3840" height="52">
+    <defs>
+      <g id="f-onda">
+        <path d={cable} fill="none" stroke="#16402f" stroke-width="2" />
+        {focos.map((f) => <ellipse class="f-foco" cx={f.x} cy={f.y} rx="4.6" ry="7" fill={f.c} />)}
+      </g>
+    </defs>
+    {[0, 1, 2, 3, 4, 5].map((n) => <use href="#f-onda" x={n * 640} />)}
+  </svg>
+</div>
+<style>
+.f-luces{position:absolute;inset:0 0 auto 0;height:52px;overflow:hidden;pointer-events:none;z-index:3}
+.f-luces svg{display:block}
+</style>

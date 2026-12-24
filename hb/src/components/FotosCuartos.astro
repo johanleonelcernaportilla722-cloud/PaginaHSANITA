@@ -1,0 +1,37 @@
+---
+// "Así son los cuartos": muestra hasta 3 fotos por tipo, tomadas de src/fotos/. Sin fotos, no aparece.
+import { Image } from "astro:assets";
+import { habitaciones } from "../data/hostal";
+import { fotosDe } from "../utils/fotos";
+import { u } from "../utils/url";
+const grupos = habitaciones.map((h) => ({ h, fotos: fotosDe(h.id).slice(0, 3) })).filter((g) => g.fotos.length);
+---
+{grupos.length > 0 && (
+  <section class="band cuartos-fotos" id="fotos">
+    <div class="wrap">
+      <h2>Así son los cuartos</h2>
+      {grupos.map(({ h, fotos }) => (
+        <div class="cf-grupo">
+          <div class={`cf-grid cf-${fotos.length}`}>
+            {fotos.map((f, i) => (
+              <Image src={f} alt={`Habitación ${h.nombre.toLowerCase()} para ${h.capacidad}, foto ${i + 1}`} widths={[400, 800, 1200]} sizes={i === 0 ? "(max-width: 700px) 100vw, 780px" : "(max-width: 700px) 50vw, 390px"} loading="lazy" />
+            ))}
+          </div>
+          <p class="cf-pie"><b>Habitación {h.nombre.toLowerCase()}, {h.capacidad}.</b> Desde S/ <span data-precio={h.id}>{h.precio}</span> la noche. <a href={u(`/habitaciones/${h.id}/`)}>Ver detalles y reservar</a></p>
+        </div>
+      ))}
+    </div>
+  </section>
+)}
+<style is:global>
+.cf-grupo{margin-top:32px}
+.cf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cf-grid img{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 65%;border-radius:var(--r)}
+.cf-grid img:first-child{grid-column:span 2;grid-row:span 2}
+.cf-1 img:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.cf-2 img:last-child{grid-row:span 2}
+.cf-pie{margin-top:14px;color:var(--muted)}
+.cf-pie b{color:var(--ink)}
+.cf-pie a{color:var(--sea);font-weight:600}
+@media (max-width:700px){.cf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-2 img:last-child{grid-column:1/-1}}
+</style>

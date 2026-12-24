@@ -1,8 +1,17 @@
 ---
+import BarraFiestas from "./BarraFiestas.astro";
 import { u } from "../utils/url";
 import { hostal } from "../data/hostal";
 const wa = `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, quiero reservar en ${hostal.nombre}.`)}`;
+const enlaces = [
+  ["/#habitaciones", "Habitaciones"],
+  ["/#ruta", "Qué visitar"],
+  ["/#comer", "Qué comer"],
+  ["/blog/", "Guías"],
+  ["/#llegar", "Cómo llegar"],
+];
 ---
+  <BarraFiestas />
   <header class="top">
     <div class="wrap top-in">
       <a href={u("/")} class="marca" aria-label={`${hostal.nombre}, inicio`}>
@@ -10,15 +19,23 @@ const wa = `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, qu
         <span>{hostal.nombre}</span>
       </a>
       <nav aria-label="Secciones">
-        <a href={u("/#habitaciones")}>Habitaciones</a>
-        <a href={u("/#ruta")}>Qué visitar</a>
-        <a href={u("/#comer")}>Qué comer</a>
-        <a href={u("/blog/")}>Guías</a>
-        <a href={u("/#llegar")}>Cómo llegar</a>
+        {enlaces.map(([ruta, texto]) => <a href={u(ruta)}>{texto}</a>)}
       </nav>
       <a href={wa} class="top-tel"><span class="top-tel-l">Reservas por WhatsApp</span> <b class="km">{hostal.telefonoVisible.replace("+51 ", "")}</b></a>
+      <details class="menu">
+        <summary>Menú</summary>
+        <nav aria-label="Menú">{enlaces.map(([ruta, texto]) => <a href={u(ruta)}>{texto}</a>)}</nav>
+      </details>
     </div>
   </header>
+  <script is:inline>
+  {
+    // El menú del celular se cierra al elegir una sección, al tocar fuera o con Escape
+    const menu = document.querySelector('.menu');
+    document.addEventListener('click', (e) => { if (menu.open && (!menu.contains(e.target) || e.target.closest('.menu a'))) menu.open = false; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+  }
+  </script>
 
 <style is:global>
 .top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -33,6 +50,13 @@ const wa = `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, qu
 .top-tel-l{font-size:12px;color:var(--muted);font-weight:600}
 .top-tel b{font-size:18px}
 .top-tel:hover b{text-decoration:underline}
-@media (max-width:960px){.top nav{display:none}.top-tel{margin-left:auto}}
-@media (max-width:420px){.top-tel-l{display:none}.top-tel{border:0;padding:0}}
+.menu{display:none}
+.menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--r);box-shadow:inset 0 0 0 2px var(--sea);color:var(--sea);font-weight:800;font-size:15px}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{background:var(--sea);color:#fff}
+.top .menu nav{display:flex;flex-direction:column;align-items:stretch;gap:0;position:absolute;left:0;right:0;top:100%;margin:0;padding:6px max(5vw,20px) 14px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(7,60,72,.14)}
+.top .menu nav a{font-size:18px;padding:13px 0;border-top:1px solid var(--line)}
+.top .menu nav a:first-child{border-top:0}
+@media (max-width:960px){.top-in>nav{display:none}.top-tel{margin-left:auto}.menu{display:block}.top-in{gap:16px 20px}}
+@media (max-width:480px){.top-tel{display:none}.menu{margin-left:auto}}
 </style>

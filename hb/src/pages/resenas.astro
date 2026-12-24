@@ -8,7 +8,7 @@ import { hostal } from "../data/hostal";
 ---
 <Base title={`Reseñas de huéspedes | ${hostal.nombre}, Barranca`} description={`Opiniones reales de quienes se hospedaron en ${hostal.nombre}, ${hostal.lema.charAt(0).toLowerCase() + hostal.lema.slice(1)}`}>
   <Header />
-  <main>
+  <main id="contenido">
     <section class="band" style="background:var(--soft)">
       <div class="wrap">
         <nav class="migas" aria-label="Ruta de navegación"><a href={u("/")}>Inicio</a> / Reseñas</nav>

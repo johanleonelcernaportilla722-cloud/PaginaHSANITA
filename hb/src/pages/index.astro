@@ -10,6 +10,10 @@ import Mapa from "../components/Mapa.astro";
 import { posts } from "../utils/blog";
 const ultimos = (await posts()).slice(0, 3);
 import { hostal, habitaciones, tranquilidad, ruta, faq } from "../data/hostal";
+import FotosCuartos from "../components/FotosCuartos.astro";
+import Agenda from "../components/Agenda.astro";
+import Guirnalda from "../components/Guirnalda.astro";
+import { fiestas } from "../data/fiestas";
 import Comida from "../components/Comida.astro";
 
 const wa = (msg: string) => `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(msg)}`;
@@ -21,11 +25,13 @@ const year = new Date().getFullYear();
 <Base>
   <Header />
 
-  <main>
+  <main id="contenido">
     <section id="inicio" class="hero">
+      {fiestas.activo && <Guirnalda />}
       <div class="hero-in">
         <div class="hero-txt">
-          <h1>Un cuarto limpio y seguro en Barranca, a una cuadra de la plaza.</h1>
+          {fiestas.activo && fiestas.fases.map((f) => <p class="f-saludo" data-fase={f.id}>{f.saludo}</p>)}
+          <h1>Hostal limpio y seguro en Barranca, a una cuadra de la plaza.</h1>
           <p class="hero-p">Desde aquí recorres el Norte Chico de día: Caral, la ciudad más antigua de América, las playas de pozas naturales y la Fortaleza de Paramonga. De noche vuelves a descansar.</p>
           <dl class="tarifa">
             {habitaciones.map((h) => (
@@ -51,12 +57,17 @@ const year = new Date().getFullYear();
             <span class="poste-ruta">PE-1N</span>
             <span class="poste-km">190</span>
             <span class="poste-pie">Barranca</span>
+            {fiestas.activo && <svg class="gorro f-solo" viewBox="0 0 62 46" aria-hidden="true"><path d="M7 36C10 16 24 3 40 6c9 2 13 9 15 18-5-5-9-6-13-5 3 5 4 11 4 17z" fill="#b3263a"/><rect x="2" y="33" width="49" height="11" rx="5.5" fill="#fff" stroke="#d9d2c4"/><circle cx="55" cy="26" r="6" fill="#fff" stroke="#d9d2c4"/></svg>}
           </div>
         </figure>
       </div>
     </section>
 
     <Edificio />
+
+    <FotosCuartos />
+
+    <Agenda />
 
     <Mapa />
 
@@ -114,7 +125,11 @@ const year = new Date().getFullYear();
 
 <style>
 
-.hero{border-bottom:1px solid var(--line)}
+.hero{border-bottom:1px solid var(--line);position:relative}
+.f-saludo{color:#8f1d2c;font:400 22px/1.2 var(--display);margin-bottom:14px}
+.gorro{position:absolute;width:62px;height:auto;top:-36px;left:50%;margin-left:-25px;pointer-events:none}
+:global(html[data-fiestas]) .hero-foto figcaption{top:52px}
+@media (min-width:901px){:global(html[data-fiestas]) .hero-txt{padding-top:72px}}
 .hero-in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:minmax(0,1fr);height:min(calc(100svh - 66px),800px);min-height:620px}
 .hero-txt{align-self:center;padding:clamp(32px,6vh,80px) clamp(40px,5vw,80px) clamp(32px,6vh,80px) max(5vw,20px,calc((100vw - 1180px) / 2))}
 .hero h1{font-size:clamp(38px,4.6vw,62px);line-height:1.05;max-width:15ch;color:var(--ink)}

@@ -2,6 +2,7 @@
 title: "Cómo llegar a Caral desde Barranca: horario y consejos"
 description: "Guía práctica para visitar la Ciudad Sagrada de Caral desde Barranca: dónde está el desvío, horario de visita, qué llevar y cómo combinarla con Áspero."
 pubDate: 2026-11-22
+updatedDate: 2026-12-24
 tema: arqueologia
 tags: [Caral, cómo llegar a Caral, Ciudad Sagrada de Caral, Barranca, Supe]
 imagen: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Pir%C3%A1mide_Caral_2_pisos.jpg/500px-Pir%C3%A1mide_Caral_2_pisos.jpg"
@@ -24,9 +25,12 @@ Caral está en el **valle de Supe, provincia de Barranca**. El desvío se toma a
 |---|---|
 | Días | Lunes a domingo |
 | Horario | 9:00 a. m. a 4:00 p. m. |
-| Fuera de horario | No hay acceso público |
+| Cierre del sitio | 5:00 p. m. |
+| Duración del recorrido | Unas dos horas; conviene ingresar a más tardar a las 3:00 p. m. |
 
-Las entradas se pagan según la tarifa de la Zona Arqueológica Caral. Revisa el precio vigente antes de ir en el portal oficial del Estado (gob.pe).
+El circuito se recorre **siempre con un orientador autorizado** por la Zona Arqueológica Caral, en grupos de hasta 10 personas.
+
+Las entradas se pagan según la tarifa de la Zona Arqueológica Caral. Revisa el precio vigente antes de ir en el portal oficial del Estado (gob.pe). En feriados, confirma la atención antes de salir.
 
 ## Cómo llegar desde Barranca
 
@@ -51,4 +55,4 @@ La civilización Caral no fue solo una ciudad. Puedes completar la experiencia c
 - Zapatillas cómodas.
 - Efectivo, por si lo necesitas en boletería o movilidad.
 
-> Consejo de anfitrión: toma desayuno temprano en el mercado de Barranca, cerca del hostal, y sal para llegar cuando abren. Recorrerás con menos sol y menos gente.
+> Consejo de anfitrión: toma desayuno temprano en el mercado de Barranca, cerca del hostal, y sal para llegar cuando abren. Recorrerás con menos sol y menos gente. Mira nuestra [habitación matrimonial](/habitaciones/matrimonial/) y la [familiar](/habitaciones/familiar/).

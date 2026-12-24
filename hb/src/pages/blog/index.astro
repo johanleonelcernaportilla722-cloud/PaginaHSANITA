@@ -15,7 +15,7 @@ const description = "Guías para viajar a Barranca: cómo llegar a Caral, las me
   blogPost: lista.map((p) => ({ "@type": "BlogPosting", headline: p.data.title, datePublished: p.data.pubDate.toISOString(), url: new URL(u(`/blog/${p.id}/`), Astro.site).toString() })),
 }}>
   <Header />
-  <main>
+  <main id="contenido">
     <section class="band blog-hero">
       <div class="wrap">
         <nav class="migas" aria-label="Ruta de navegación"><a href={u("/")}>Inicio</a> / Blog</nav>

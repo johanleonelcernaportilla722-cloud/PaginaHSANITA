@@ -1,0 +1,126 @@
+---
+// Una página por tipo de habitación: /habitaciones/matrimonial/ y /habitaciones/familiar/
+import { Image } from "astro:assets";
+import { u } from "../../utils/url";
+import { fotosDe } from "../../utils/fotos";
+import Base from "../../layouts/Base.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import { hostal, habitaciones, edificio, incluye } from "../../data/hostal";
+
+export function getStaticPaths() {
+  return habitaciones.map((h) => ({ params: { tipo: h.id }, props: { h } }));
+}
+const { h } = Astro.props;
+const fotos = fotosDe(h.id);
+const otra = habitaciones.filter((x) => x.id !== h.id);
+const cuartos = edificio.pisos.flatMap((p: any) =>
+  [p.frente && { ...p.frente, calle: true }, ...(p.costado ?? [])]
+    .filter((c) => c?.num && c.tipo === h.id)
+    .map((c) => ({ num: c.num, piso: p.piso, calle: !!c.calle })));
+const pisos = [...new Set(cuartos.map((c) => c.piso))];
+const nombre = h.nombre.toLowerCase();
+const url = new URL(u(`/habitaciones/${h.id}/`), Astro.site).toString();
+const wa = `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, quiero reservar una habitación ${nombre} en ${hostal.nombre}.`)}`;
+const jsonld = [
+  {
+    "@context": "https://schema.org", "@type": "HotelRoom",
+    name: `Habitación ${nombre}`, description: h.detalle, url,
+    occupancy: { "@type": "QuantitativeValue", maxValue: parseInt(h.capacidad), unitCode: "C62" },
+    amenityFeature: incluye.map((n) => ({ "@type": "LocationFeatureSpecification", name: n, value: true })),
+    containedInPlace: { "@id": new URL(u("/#hostal"), Astro.site).toString() },
+    ...(fotos.length ? { image: fotos.map((f) => new URL(f.src, Astro.site).toString()) } : {}),
+  },
+  {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Inicio", item: new URL(u("/"), Astro.site).toString() },
+      { "@type": "ListItem", position: 2, name: `Habitación ${nombre}`, item: url },
+    ],
+  },
+];
+---
+<Base
+  title={`Habitación ${nombre} en Barranca para ${h.capacidad} | ${hostal.nombre}`}
+  description={`Habitación ${nombre} para ${h.capacidad} en Barranca, desde S/ ${h.precio} la noche, con baño privado, agua caliente, TV y wifi. A una cuadra de la plaza.`}
+  jsonld={jsonld}
+>
+  <Header />
+  <main id="contenido">
+    <section class="band hab-pag">
+      <div class="wrap">
+        <nav class="migas" aria-label="Ruta de navegación"><a href={u("/")}>Inicio</a> / <a href={u("/#habitaciones")}>Habitaciones</a> / {h.nombre}</nav>
+        <div class="hab-cols">
+          <div>
+            <h1>Habitación {nombre} en Barranca, para {h.capacidad}</h1>
+            <p class="lead">{h.detalle}</p>
+            <p class="hab-precio">Desde <b class="km">S/ <span data-precio={h.id}>{h.precio}</span></b> la noche</p>
+            <div class="hab-cta">
+              <a class="btn btn-sun" href={wa}>Reservar por WhatsApp</a>
+              <a class="btn btn-ghost" href={u("/#habitaciones")}>Elegir en el edificio</a>
+            </div>
+            <p class="hab-nota">{hostal.condicionReserva}</p>
+          </div>
+          <dl class="hab-datos">
+            <div><dt>Incluye</dt><dd>{incluye.map((x, i) => (i && x !== "TV" ? x.toLowerCase() : x)).join(", ")}</dd></div>
+            <div><dt>Llegada y salida</dt><dd>Desde la {hostal.checkIn} y hasta las {hostal.checkOut}</dd></div>
+            <div><dt>Dónde está</dt><dd>{hostal.direccion}, a una cuadra de la plaza</dd></div>
+          </dl>
+        </div>
+
+        {fotos.length > 0 && (
+          <div class="hab-fotos">
+            {fotos.map((f, i) => (
+              <Image src={f} alt={`Habitación ${nombre} de ${hostal.nombre} para ${h.capacidad}, foto ${i + 1}`} widths={[400, 800, 1200]} sizes={i === 0 ? "(max-width: 600px) 100vw, 780px" : "(max-width: 600px) 50vw, 390px"} loading={i === 0 ? "eager" : "lazy"} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="band hab-suave">
+      <div class="wrap">
+        <h2>Nuestras {cuartos.length} habitaciones {h.id === "familiar" ? "familiares" : "matrimoniales"}</h2>
+        <ul class="hab-pisos">
+          {pisos.map((p) => (
+            <li>
+              <h3>Piso {p}</h3>
+              <p>{cuartos.filter((c) => c.piso === p).map((c) => c.num + (c.calle ? " (con vista a la calle)" : "")).join(", ")}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="hab-otra">
+          {otra.map((o) => <span>¿Necesitas otro tamaño? Mira la <a href={u(`/habitaciones/${o.id}/`)}>habitación {o.nombre.toLowerCase()} para {o.capacidad}</a>.</span>)}
+          {" "}Para planear tu visita, lee <a href={u("/blog/como-llegar-a-caral-desde-barranca/")}>cómo llegar a Caral</a> y <a href={u("/blog/playas-de-barranca/")}>qué playas visitar</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+<style>
+.migas{font-size:14px;color:var(--muted);margin-bottom:18px}
+.migas a{color:var(--sea-ink)}
+.hab-pag{padding-top:clamp(36px,5vw,64px)}
+.hab-cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(32px,6vw,88px);align-items:start}
+h1{font-size:clamp(34px,4.4vw,54px);max-width:16ch}
+.hab-precio{margin-top:26px;color:var(--muted)}
+.hab-precio b{font-size:32px;color:var(--sea)}
+.hab-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.hab-nota{font-size:14px;color:var(--muted);margin-top:14px}
+.hab-datos{margin:0;border-top:2px solid var(--ink)}
+.hab-datos div{padding:16px 0;border-bottom:1px solid var(--line)}
+.hab-datos dt{font-weight:800}
+.hab-datos dd{margin:4px 0 0;color:var(--muted)}
+.hab-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:48px}
+.hab-fotos :global(img:first-child){grid-column:span 2;grid-row:span 2}
+.hab-fotos :global(img){display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 65%;border-radius:var(--r)}
+.hab-suave{background:var(--soft)}
+.hab-pisos{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:20px 32px}
+.hab-pisos li{border-top:1px solid var(--ink);padding-top:12px}
+.hab-pisos p{color:var(--muted);margin-top:4px}
+.hab-otra{margin-top:36px;max-width:64ch}
+.hab-otra a{color:var(--sea);font-weight:600}
+@media (max-width:860px){.hab-cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.hab-fotos{grid-template-columns:repeat(2,minmax(0,1fr))}.hab-cta .btn{flex:1 1 100%}}
+</style>

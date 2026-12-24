@@ -3,7 +3,7 @@
 // Columnas de la hoja: fecha | hasta | titulo | descripcion | lugar | imagen | enlace | publicar
 import { hostal } from "../data/hostal";
 ---
-<section id="agenda" class="band agenda" data-url={hostal.hojaEventos}>
+<section id="agenda" class="band agenda" hidden data-url={hostal.hojaEventos}>
   <div class="wrap">
     <div class="ag-cab">
       <div>
@@ -13,7 +13,6 @@ import { hostal } from "../data/hostal";
       <a class="btn btn-sun" href={`https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, quiero reservar en ${hostal.nombre} para una fecha especial.`)}`}>Reservar para una fecha</a>
     </div>
     <div class="ag-lista" id="ag-lista" aria-live="polite">
-      <p class="ag-vacio">Cargando la agenda…</p>
     </div>
   </div>
 </section>
@@ -23,7 +22,7 @@ import { hostal } from "../data/hostal";
   const sec = document.getElementById('agenda');
   const lista = document.getElementById('ag-lista');
   const url = sec.dataset.url;
-  const vacio = (t) => { lista.innerHTML = `<p class="ag-vacio">${t}</p>`; };
+  const vacio = () => { sec.hidden = true; }; // sin eventos vigentes, la sección no aparece
   const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // CSV con comillas y comas dentro del texto
   const parseCSV = (t) => {
@@ -51,7 +50,7 @@ import { hostal } from "../data/hostal";
     const d = m ? new Date(+m[3], +m[2] - 1, +m[1], 12) : new Date(s + 'T12:00:00');
     return isNaN(d) ? null : d;
   };
-  if (!url) { vacio('Pronto publicaremos las próximas actividades de Barranca.'); }
+  if (!url) { vacio(); }
   else {
     fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now())
       .then((r) => (r.ok ? r.text() : Promise.reject()))
@@ -66,10 +65,11 @@ import { hostal } from "../data/hostal";
           .filter((e) => e.ini && e.tit && (e.fin || e.ini) >= hoy)
           .sort((a, b) => a.ini - b.ini)
           .slice(0, 6);
-        if (!ev.length) return vacio('Pronto publicaremos las próximas actividades de Barranca.');
+        if (!ev.length) return vacio();
         const dia = (d) => d.toLocaleDateString('es-PE', { day: 'numeric' });
         const mes = (d) => d.toLocaleDateString('es-PE', { month: 'short' }).replace('.', '');
         const largo = (d) => d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long' });
+        sec.hidden = false;
         lista.innerHTML = ev.map((e) => {
           const ahora = e.ini <= hoy && (e.fin || e.ini) >= hoy;
           const rango = e.fin && e.fin > e.ini ? `Del ${largo(e.ini)} al ${largo(e.fin)}` : largo(e.ini);
@@ -88,7 +88,7 @@ import { hostal } from "../data/hostal";
           </article>`;
         }).join('');
       })
-      .catch(() => vacio('No pudimos cargar la agenda en este momento. Escríbenos por WhatsApp y te contamos qué hay en Barranca.'));
+      .catch(vacio);
   }
 }
 </script>

@@ -22,8 +22,8 @@ const H = nivel;
     )}
   </div>
   <div class="resenas-cta">
-    <a class="btn btn-sun" href={hostal.resenaGoogle}>Escribir reseña en Google</a>
-    <a class="btn btn-borde" href={waOpinion}>Contar mi experiencia por WhatsApp</a>
+    {hostal.resenaGoogle && <a class="btn btn-sun" href={hostal.resenaGoogle}>Escribir reseña en Google</a>}
+    <a class={`btn ${hostal.resenaGoogle ? "btn-borde" : "btn-sun"}`} href={waOpinion}>Contar mi experiencia por WhatsApp</a>
   </div>
 </div>
 {lista.length > 0 && (

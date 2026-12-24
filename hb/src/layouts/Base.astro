@@ -4,28 +4,40 @@ import "@fontsource/overpass/400.css";
 import "@fontsource/overpass/600.css";
 import "@fontsource/overpass/800.css";
 import { u } from "../utils/url";
-import { hostal } from "../data/hostal";
+import { hostal, habitaciones, edificio, incluye } from "../data/hostal";
+import { fiestas } from "../data/fiestas";
 const {
-  title = `${hostal.nombre} · Tu refugio en Barranca, Norte Chico`,
-  description = "Hostal Anita en Barranca: alojamiento seguro para recorrer Caral, Áspero, Paramonga, la Albufera de Medio Mundo y las playas del Norte Chico. Reserva por WhatsApp.",
+  title = `Hostal en Barranca, Perú, a una cuadra de la plaza | ${hostal.nombre}`,
+  description = "Hostal en Barranca a una cuadra de la plaza: habitaciones para 2 y 4 personas con baño privado, agua caliente y wifi. Cerca de Caral y las playas.",
   type = "website",
-  image = "/img/logo-hostal-anita.png",
+  image = "/img/compartir-hostal-anita.jpg",
+  noindex = false,
   jsonld,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(u(image), Astro.site);
+const precios = habitaciones.map((h) => h.precio);
+const redes = Object.values(hostal.redes).filter(Boolean);
 const negocio = {
   "@context": "https://schema.org",
   "@type": "Hostel",
+  "@id": new URL(u("/#hostal"), Astro.site).toString(),
   name: hostal.nombre,
   slogan: hostal.lema,
   url: new URL(u("/"), Astro.site).toString(),
   logo: new URL(u("/img/logo-hostal-anita.png"), Astro.site).toString(),
   address: { "@type": "PostalAddress", streetAddress: hostal.calle, postalCode: hostal.codigoPostal, addressLocality: "Barranca", addressRegion: "Lima", addressCountry: "PE" },
   telephone: hostal.telefonoVisible,
-  email: hostal.email,
-  checkinTime: hostal.checkIn,
-  checkoutTime: hostal.checkOut,
+  image: new URL(u("/img/fachada-hostal-anita.jpg"), Astro.site).toString(),
+  priceRange: `S/ ${Math.min(...precios)} - S/ ${Math.max(...precios)}`,
+  currenciesAccepted: "PEN",
+  numberOfRooms: edificio.pisos.flatMap((p: any) => [p.frente, ...(p.costado ?? [])]).filter((c) => c?.num).length,
+  amenityFeature: incluye.map((n) => ({ "@type": "LocationFeatureSpecification", name: n, value: true })),
+  hasMap: hostal.mapsUrl,
+  checkinTime: "13:00",
+  checkoutTime: "11:00",
+  ...(hostal.email ? { email: hostal.email } : {}),
+  ...(redes.length ? { sameAs: redes } : {}),
 };
 ---
 <!DOCTYPE html>
@@ -38,9 +50,10 @@ const negocio = {
   <meta name="theme-color" content="#0a5263" />
   <link rel="icon" type="image/svg+xml" href={u("/img/isotipo-anita.svg")} />
   <meta property="og:image" content={ogImage} />
-  <link rel="canonical" href={canonical} />
+  {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
   <link rel="alternate" type="application/rss+xml" title={`Blog de ${hostal.nombre}`} href={u("/rss.xml")} />
   <link rel="sitemap" href={u("/sitemap-index.xml")} />
+  {image.includes("compartir") && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={`Fachada de ${hostal.nombre} en Barranca`} /></>}
   <meta property="og:type" content={type} />
   <meta property="og:url" content={canonical} />
   <meta property="og:site_name" content={hostal.nombre} />
@@ -50,8 +63,20 @@ const negocio = {
   <meta property="og:locale" content="es_PE" />
   <script type="application/ld+json" set:html={JSON.stringify(negocio)} />
   {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  {fiestas.activo && (
+    <script is:inline>
+    {
+      // Enciende el tema de fiestas según la fecha de Perú (UTC-5)
+      const d = new Date(Date.now() - 5 * 36e5), mes = d.getUTCMonth() + 1, dia = d.getUTCDate();
+      const prueba = (location.search.match(/[?&]fiestas=(navidad|anonuevo|verano)/) || [])[1];
+      const fase = prueba || (mes === 12 ? (dia <= 25 ? 'navidad' : 'anonuevo') : mes === 1 && dia <= 6 ? 'verano' : '');
+      if (fase) document.documentElement.dataset.fiestas = fase;
+    }
+    </script>
+  )}
 </head>
 <body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
   <slot />
   <script is:inline define:vars={{ url: hostal.hojaDatos }}>
   {
@@ -118,6 +143,8 @@ p{margin:0;text-wrap:pretty}
 a{color:inherit;text-underline-offset:3px}
 ::selection{background:var(--sun);color:var(--ink)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:2px}
+.saltar{position:absolute;left:12px;top:-60px;z-index:50;background:#fff;color:var(--sea);padding:12px 18px;font-weight:800}
+.saltar:focus{top:12px}
 .wrap{max-width:1180px;margin:0 auto}
 .band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
 .lead{font-size:18px;color:var(--muted);max-width:58ch;margin-top:14px}
