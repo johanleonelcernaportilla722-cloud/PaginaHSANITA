@@ -1,90 +1,48 @@
 ---
-// Edificio del hostal en vista isométrica (3D). Cada ventana es una habitación:
-// al tocarla se elige el cuarto y se arma el mensaje de reserva por WhatsApp.
+// Edificio del hostal: maqueta 3D realista (imagen de día y de noche) con cada cuarto seleccionable.
+// Al tocar un cuarto se elige y se arma el mensaje de reserva por WhatsApp.
+// Los números y tipos salen de src/data/hostal.ts. La posición de cada cuarto en la imagen está en
+// src/data/maqueta.json ("piso-lugar": 0 = frontal, 1, 2, 3 = hacia el fondo). Si cambia la distribución
+// real de cuartos hay que volver a generar las imágenes con maqueta/edificio.py.
 import { hostal, habitaciones, edificio } from "../data/hostal";
 import { fiestas, coloresLuces } from "../data/fiestas";
 import { u } from "../utils/url";
+import maqueta from "../data/maqueta.json";
 
-const N = edificio.ancho, D = edificio.largo;
-const pisos = [...edificio.pisos].sort((a, b) => a.piso - b.piso); // de abajo hacia arriba
-const H = 0.95;
-const F = pisos.length;
-const TOP = F * H;
-const s = 60, C = 0.866, S = 0.5;
-const ox = D * C * s + 150, oy = TOP * s + 95;
-const caja = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-const marca = (x: number, y: number) => { caja.x0 = Math.min(caja.x0, x); caja.y0 = Math.min(caja.y0, y); caja.x1 = Math.max(caja.x1, x); caja.y1 = Math.max(caja.y1, y); };
-const P = (x: number, y: number, z: number) => { const r = [(x - y) * C * s + ox, (x + y) * S * s - z * s + oy]; marca(r[0], r[1]); return r; };
-const pts = (...q: number[][]) => q.map((p) => P(p[0], p[1], p[2]).map((v) => v.toFixed(1)).join(",")).join(" ");
-const W = N * C * s + ox + 170, Hh = (N + D) * S * s + oy + 60;
-
+const zonas = maqueta.cuartos as Record<string, number[][]>;
+const colorTipo: Record<string, string> = { matrimonial: "#d1a457", familiar: "#2f8f93" };
+const numeroTipo: Record<string, string> = { matrimonial: "#80530f", familiar: "#0a5058" }; // borde del número
 const tipo = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
-const colorTipo: Record<string, string> = { matrimonial: "#d1a457", doble: "#08b3b2", familiar: "#2f8f93" };
-
-// rectángulo en una fachada: frente (y = D, eje x) o costado (x = N, eje y; a=0 es la esquina frontal)
-const q = (cara: string, a: number, z: number) => (cara === "frente" ? [a, D, z] : [N, D - a, z]);
-const rect = (cara: string, a0: number, a1: number, z0: number, z1: number) => pts(q(cara, a0, z0), q(cara, a1, z0), q(cara, a1, z1), q(cara, a0, z1));
-const matriz = (cara: string) => (cara === "frente" ? "0.866 0.5 0 1" : "0.866 -0.5 0 1");
-
-type Esp = { num?: string; tipo?: string; etiqueta?: string };
-const espacios = pisos.flatMap((p: any, k) => {
+const cuartos = edificio.pisos.flatMap((p: any) => {
   if (p.ingreso) return [];
-  const z0 = k * H, z1 = z0 + H;
-  const lista: any[] = [];
-  const add = (e: Esp, cara: string, a0: number, a1: number, ubicacion: string) => {
-    const w = a1 - a0, m = Math.min(0.22, w * 0.18);
-    const c = cara === "frente" ? P(a0 + w / 2, D, z0 + 0.48) : P(N, D - (a0 + w / 2), z0 + 0.48);
-    lista.push({
-      ...e, piso: p.piso, cara, ubicacion, h: e.tipo ? tipo[e.tipo] : null,
-      borde: rect(cara, a0, a1, z0, z1),
-      v: rect(cara, a0 + m, a1 - m, z0 + 0.22, z0 + 0.74),
-      toldo: rect(cara, a0 + m * 0.6, a1 - m * 0.6, z0 + 0.8, z0 + 0.88),
-      balcon: rect(cara, a0 + m * 0.6, a1 - m * 0.6, z0 + 0.08, z0 + 0.22),
-      luces: [0, 1, 2, 3, 4].map((i) => { const p = q(cara, a0 + m + ((w - 2 * m) * i) / 4, z0 + 0.73); return P(p[0], p[1], p[2]); }),
-      txt: c, m: matriz(cara),
-    });
-  };
-  if (p.frente) add(p.frente, "frente", 0, N, "Frontal, con vista a la calle");
-  const cs: Esp[] = p.costado ?? [];
-  const seg = D / Math.max(cs.length, 1);
-  cs.forEach((e, i) => add(e, "costado", i * seg, (i + 1) * seg, i === cs.length - 1 ? "Al fondo" : "En el medio"));
-  return lista;
+  const lados = [p.frente, ...(p.costado ?? [])];
+  return lados.flatMap((e: any, i: number) => {
+    const z = zonas[`${p.piso}-${i}`];
+    if (!e?.num || !z) return [];
+    // número: arriba a la derecha de la abertura del cuarto
+    const n = z.length, [abIzq, abDer, arDer, arIzq] = n === 6 ? [z[0], z[1], z[4], z[5]] : z;
+    const en = (a: number, b: number, k: number) => {
+      const arriba = arIzq[k] + (arDer[k] - arIzq[k]) * a, abajo = abIzq[k] + (abDer[k] - abIzq[k]) * a;
+      return arriba + (abajo - arriba) * b;
+    };
+    return [{
+      num: e.num, tipo: e.tipo, piso: p.piso, h: tipo[e.tipo],
+      ubicacion: i === 0 ? "Frontal, con vista a la calle" : i === lados.length - 1 ? "Al fondo" : "En el medio",
+      zona: z.map((q) => q.join(",")).join(" "), txt: [en(0.74, 0.27, 0), en(0.74, 0.27, 1)],
+    }];
+  });
 });
-const cuartos = espacios.filter((e) => e.num);
-const otros = espacios.filter((e) => !e.num);
-const pisosReserva = pisos.filter((p: any) => !p.ingreso);
-
-const caras = {
-  frente: pts([0, D, 0], [N, D, 0], [N, D, TOP], [0, D, TOP]),
-  costado: pts([N, 0, 0], [N, D, 0], [N, D, TOP], [N, 0, TOP]),
-  techo: pts([0, 0, TOP], [N, 0, TOP], [N, D, TOP], [0, D, TOP]),
-  suelo: pts([-1.2, -0.5, 0], [N + 1.2, -0.5, 0], [N + 1.2, D + 1.2, 0], [-1.2, D + 1.2, 0]),
-  vereda: pts([-1.2, D + 0.3, 0], [N + 1.2, D + 0.3, 0], [N + 1.2, D + 1.2, 0], [-1.2, D + 1.2, 0]),
-  sombra: pts([N, 0, 0], [N + 1.1, 0.4, 0], [N + 1.1, D + 0.4, 0], [N, D, 0]),
-};
-const lineasPiso = Array.from({ length: F - 1 }, (_, k) => (k + 1) * H);
-const pretilF = pts([0, D, TOP], [N, D, TOP], [N, D, TOP + 0.3], [0, D, TOP + 0.3]);
-const pretilC = pts([N, 0, TOP], [N, D, TOP], [N, D, TOP + 0.3], [N, 0, TOP + 0.3]);
-const letrero = P(N + 0.02, D / 2, TOP + 0.08);
-// planta baja (piso 1): ingreso
-const puerta = rect("frente", N / 2 - 0.32, N / 2 + 0.32, 0, 0.74);
-const vIngreso = [rect("costado", 0.35, 1.25, 0.25, 0.7), rect("costado", 1.7, 2.6, 0.25, 0.7)];
-const rotIngreso = P(N / 2, D, 0.82);
-const pTop = P(N * 0.45, D * 0.3, TOP), pAlto = P(N * 0.45, D * 0.3, TOP + 0.62);
-const sombrilla = { poste: [pTop, pAlto], tela: `M${pAlto[0]-42} ${pAlto[1]+13} Q${pAlto[0]} ${pAlto[1]-28} ${pAlto[0]+42} ${pAlto[1]+13} Q${pAlto[0]} ${pAlto[1]+4} ${pAlto[0]-42} ${pAlto[1]+13}Z` };
-const palmera = P(-0.8, D + 0.9, 0);
-// encuadre ajustado al dibujo (sin espacio vacío arriba ni a los lados)
-marca(palmera[0] - 64, palmera[1] - 165); marca(palmera[0] + 70, palmera[1]);
-marca(pAlto[0] - 46, pAlto[1] - 18); marca(letrero[0] + 60, letrero[1] - 20);
-const pad = 12;
-const vb = `${(caja.x0 - pad).toFixed(0)} ${(caja.y0 - pad).toFixed(0)} ${(caja.x1 - caja.x0 + 2 * pad).toFixed(0)} ${(caja.y1 - caja.y0 + 2 * pad).toFixed(0)}`;
+const pisosReserva = edificio.pisos.filter((p: any) => !p.ingreso);
 const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
+const [vw, vh] = maqueta.vb;
+const fuente = (m: string) => `${u(`/img/edificio-${m}-900.webp`)} 900w, ${u(`/img/edificio-${m}.webp`)} 1600w`;
+const tam = "(max-width: 900px) 92vw, 660px";
 ---
 <section id="habitaciones" class="band reservar3d">
   <span id="reservar" class="ancla" aria-hidden="true"></span>
   <div class="wrap">
     <h2>Habitaciones: elige la tuya en el edificio</h2>
-    <p class="lead">Todas con baño privado, agua caliente, TV, wifi y ventilador. Check-in desde la {hostal.checkIn}, check-out hasta las {hostal.checkOut} Toca una o varias ventanas para separar tus habitaciones y reservarlas por WhatsApp.</p>
+    <p class="lead">Todas con baño privado, agua caliente, TV, wifi y ventilador. Check-in desde la {hostal.checkIn}, check-out hasta las {hostal.checkOut} Toca uno o varios cuartos del edificio para separarlos y reservarlos por WhatsApp.</p>
 
     <div class="r3d">
       <div class="r3d-vista">
@@ -94,61 +52,30 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
         </div>
         <button type="button" id="r3-todo-piso" class="r3-link r3-piso-btn" hidden></button>
 
-        <svg class="edif" viewBox={vb} role="group" aria-label={`Edificio de ${hostal.nombre}. Cada ventana es una habitación que puedes elegir.`}>
-          <defs>
-            <linearGradient id="e-frente" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ef"/><stop offset="1" stop-color="#efe6d6"/></linearGradient>
-            <linearGradient id="e-costado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3d8c4"/><stop offset="1" stop-color="#d2c4ab"/></linearGradient>
-            <linearGradient id="e-vidrio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeeee"/><stop offset="1" stop-color="#4fb3b8"/></linearGradient>
-          </defs>
-          <polygon points={caras.suelo} fill="#ebcb98"/>
-          <polygon points={caras.vereda} fill="#d9d2c3"/>
-          <polygon points={caras.sombra} fill="#b8935f" opacity=".45"/>
-          <polygon points={caras.frente} fill="url(#e-frente)"/>
-          <polygon points={caras.costado} fill="url(#e-costado)"/>
-          <polygon points={caras.techo} fill="#063f4c"/>
-          <polygon points={pretilF} fill="#0e6a7c"/>
-          <polygon points={pretilC} fill="#0a5263"/>
-          {lineasPiso.map((z) => <polyline points={pts([0, D, z], [N, D, z], [N, 0, z])} fill="none" stroke="#cbbb9f" stroke-width="2"/>)}
-
-          <!-- piso 1: ingreso -->
-          <polygon points={puerta} fill="#7a4e2c"/>
-          {vIngreso.map((v) => <polygon points={v} fill="url(#e-vidrio)" stroke="#0a5263" stroke-width="2"/>)}
-          <text transform={`matrix(0.866 0.5 0 1 ${rotIngreso[0]} ${rotIngreso[1]})`} text-anchor="middle" class="e-rot">Ingreso</text>
-
-          <!-- espacios que no se reservan (recepción, reservado) -->
-          {otros.map((o) => (
-            <g class="no-reserva">
-              <polygon points={o.v} fill="#cfc6b6" stroke="#9c927f" stroke-width="2"/>
-              <text transform={`matrix(${o.m} ${o.txt[0]} ${o.txt[1]})`} text-anchor="middle" class="e-otro">{o.etiqueta}</text>
-            </g>
-          ))}
-
-          <!-- azotea -->
-          <line x1={sombrilla.poste[0][0]} y1={sombrilla.poste[0][1]} x2={sombrilla.poste[1][0]} y2={sombrilla.poste[1][1]} stroke="#e8e0d0" stroke-width="3"/>
-          <path d={sombrilla.tela} fill="#d1a457"/>
-          <ellipse cx={pTop[0]} cy={pTop[1]} rx="28" ry="8" fill="#03313b" opacity=".6"/>
-          <text transform={`matrix(0.866 -0.5 0 1 ${letrero[0]} ${letrero[1]})`} text-anchor="middle" class="e-letrero">{hostal.nombre}</text>
-
-          <!-- palmera -->
-          <g transform={`translate(${palmera[0]} ${palmera[1]})`}>
-            <path d="M0 0 C-4 -50 4 -95 10 -125" fill="none" stroke="#6b4a2b" stroke-width="7" stroke-linecap="round"/>
-            <path d="M10 -125 c-30 -10 -55 0 -70 20 M10 -125 c25 -18 50 -14 66 4 M10 -125 c-10 -26 -30 -36 -52 -36 M10 -125 c16 -24 36 -30 56 -24" fill="none" stroke="#3f6b3a" stroke-width="7" stroke-linecap="round"/>
-          </g>
-
-          <!-- habitaciones -->
-          {cuartos.map((c, n) => (
-            <g class="cuarto" tabindex="0" role="button" data-num={c.num} data-tipo={c.tipo} data-piso={c.piso} data-ubi={c.ubicacion}
-               aria-label={`Habitación ${c.num}, ${c.h?.nombre ?? c.tipo}, piso ${c.piso}, ${c.ubicacion.toLowerCase()}`} aria-pressed="false">
-              <title>{`Habitación ${c.num}, ${c.h?.nombre}`}</title>
-              <polygon class="c-zona" points={c.borde}/>
-              <polygon points={c.balcon} fill="#e8dfcf"/>
-              <polygon class="c-vidrio" points={c.v} fill="url(#e-vidrio)" stroke="#0a5263" stroke-width="2"/>
-              <polygon points={c.toldo} fill={colorTipo[c.tipo] ?? "#0a5263"}/>
-              {fiestas.activo && <g class="f-solo" pointer-events="none">{c.luces.map((l: number[], i: number) => <circle class="f-foco" cx={l[0].toFixed(1)} cy={l[1].toFixed(1)} r="2.8" fill={coloresLuces[(n * 5 + i) % 4]} />)}</g>}
-              <text transform={`matrix(${c.m} ${c.txt[0]} ${c.txt[1]})`} text-anchor="middle" class="c-num">{c.num}</text>
-            </g>
-          ))}
-        </svg>
+        <div class="maq" id="maq">
+          <div class="maq-luz" role="group" aria-label="Ver el edificio">
+            <button type="button" data-luz="dia" aria-pressed="true">De día</button>
+            <button type="button" data-luz="noche" aria-pressed="false">De noche</button>
+          </div>
+          <div class="maq-caja" style={`aspect-ratio:${vw}/${vh}`}>
+            <img class="maq-dia" src={u("/img/edificio-dia.webp")} srcset={fuente("dia")} sizes={tam} width={vw} height={vh} alt="" loading="lazy" decoding="async" />
+            <img class="maq-noche" data-src={u("/img/edificio-noche.webp")} data-srcset={fuente("noche")} sizes={tam} width={vw} height={vh} alt="" decoding="async" />
+            <svg class="edif" viewBox={`0 0 ${vw} ${vh}`} role="group" aria-label={`Edificio de ${hostal.nombre}. Cada cuarto se puede elegir.`}>
+              {fiestas.activo && <g class="f-solo" pointer-events="none">{maqueta.luces.map((l, i) => (
+                <g class="f-foco" fill={coloresLuces[i % 4]}><circle cx={l[0]} cy={l[1]} r="8" opacity=".28" /><circle cx={l[0]} cy={l[1]} r="3.6" /></g>
+              ))}</g>}
+              {cuartos.map((c) => (
+                <g class="cuarto" style={`--n:${numeroTipo[c.tipo] ?? "#0a3a47"}`} tabindex="0" role="button" data-num={c.num} data-tipo={c.tipo} data-piso={c.piso} data-ubi={c.ubicacion}
+                   aria-label={`Habitación ${c.num}, ${c.h?.nombre ?? c.tipo}, piso ${c.piso}, ${c.ubicacion.toLowerCase()}`} aria-pressed="false">
+                  <title>{`Habitación ${c.num}, ${c.h?.nombre}`}</title>
+                  <polygon class="c-zona" points={c.zona} />
+                  <text x={c.txt[0].toFixed(1)} y={c.txt[1].toFixed(1)} text-anchor="middle" dominant-baseline="central" class="c-num">{c.num}</text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+        <p class="maq-nota">Maqueta ilustrativa: un costado se muestra abierto para que veas cómo se reparten los cuartos.</p>
 
         <ul class="tipos" aria-label="Tipos de habitación">
           {habitaciones.filter((h) => cuartos.some((c) => c.tipo === h.id)).map((h) => (
@@ -160,7 +87,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
             </li>
           ))}
         </ul>
-        <p id="r3-ocupados" class="nota" hidden><span class="dot-ocupado"></span> Las ventanas en gris están ocupadas en este momento.</p>
+        <p id="r3-ocupados" class="nota" hidden><span class="dot-ocupado"></span> Los cuartos oscurecidos están ocupados en este momento.</p>
       </div>
 
       <aside class="r3d-panel">
@@ -169,7 +96,7 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
           <button type="button" id="r3-limpiar" class="r3-link" hidden>Quitar todas</button>
         </div>
         <div id="r3-vacio" class="r3-vacio">
-          <p>Toca una o varias ventanas del edificio. Puedes separar todas las habitaciones que necesites.</p>
+          <p>Toca uno o varios cuartos del edificio. Puedes separar todas las habitaciones que necesites.</p>
         </div>
         <ul id="r3-lista" class="r3-lista" aria-live="polite"></ul>
         <p id="r3-resumen" class="r3-resumen" hidden></p>
@@ -201,7 +128,25 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
 
 <script is:inline>
 {
-  const svg = document.querySelector('.edif');
+  // Vista automática según la hora de Perú: noche de 6 p. m. a 6 a. m., día el resto.
+  // Cambia sola aunque la página esté abierta; si el cliente usa el botón, se respeta lo que eligió.
+  const maq = document.getElementById('maq'), nocheImg = maq.querySelector('.maq-noche');
+  let luzManual = false;
+  const ponerLuz = (modo) => {
+    if (modo === 'noche' && !nocheImg.src) { nocheImg.srcset = nocheImg.dataset.srcset; nocheImg.src = nocheImg.dataset.src; }
+    maq.classList.toggle('noche', modo === 'noche');
+    maq.querySelectorAll('.maq-luz button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.luz === modo ? 'true' : 'false'));
+  };
+  maq.querySelectorAll('.maq-luz button').forEach((b) => b.addEventListener('click', () => { luzManual = true; ponerLuz(b.dataset.luz); }));
+  const luzPorHora = () => {
+    if (luzManual) return;
+    const hora = (new Date().getUTCHours() + 19) % 24; // Perú = UTC-5
+    ponerLuz(hora >= 18 || hora < 6 ? 'noche' : 'dia');
+  };
+  luzPorHora();
+  setInterval(luzPorHora, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) luzPorHora(); });
+
   const cuartos = [...document.querySelectorAll('.cuarto')];
   const chips = [...document.querySelectorAll('.r3d-filtros .chip')];
   const f = document.getElementById('r3-form');
@@ -302,7 +247,6 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
   };
   document.addEventListener('hostal:datos', (e) => aplicarDatos(e.detail));
   if (window.__hostalDatos) aplicarDatos(window.__hostalDatos);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) svg.classList.add('anim');
   pintar();
 }
 </script>
@@ -313,25 +257,33 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
 .r3d-filtros{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--text);cursor:pointer}
 .chip.activo{background:var(--sea);border-color:var(--sea);color:#fff}
-.edif{display:block;width:100%;height:auto;max-height:max(380px,min(calc(100vh - 230px),620px));margin:16px auto 0}
-.e-otro{font:700 11px var(--text);fill:#6b604f}
-.e-rot{font:700 13px var(--text);fill:#fff;paint-order:stroke;stroke:#0a5263;stroke-width:4px}
-.e-letrero{font:italic 500 17px var(--display);fill:#fff}
+.maq{position:relative;margin-top:16px;border-radius:8px;overflow:hidden;background:linear-gradient(#cfe3ee,#f4efe4)}
+.maq::before{content:"";position:absolute;inset:0;background:linear-gradient(#0b1730,#2a2b45 70%,#4a3a45);opacity:0;transition:opacity .6s}
+.maq.noche::before{opacity:1}
+.maq-caja{position:relative;margin:0 auto;max-width:760px}
+.maq-caja img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
+.maq-noche{opacity:0}
+.maq.noche .maq-noche{opacity:1}
+.maq.noche .maq-dia{opacity:0}
+.maq-luz{position:absolute;z-index:2;bottom:12px;left:12px;display:flex;background:rgba(255,255,255,.92);border-radius:var(--r);padding:3px}
+.maq-luz button{border:0;background:none;min-height:38px;padding:0 12px;border-radius:3px;font:600 14px var(--text);color:var(--ink);cursor:pointer}
+.maq-luz button[aria-pressed=true]{background:var(--sea);color:#fff}
+.maq-nota{font-size:14px;color:var(--muted);margin-top:8px}
+.edif{position:absolute;inset:0;width:100%;height:100%}
 .cuarto{cursor:pointer;outline:none}
-.c-zona{fill:transparent;stroke:transparent;stroke-width:3;transition:fill .2s,stroke .2s}
-.cuarto:hover .c-zona,.cuarto:focus-visible .c-zona{fill:rgba(8,179,178,.18);stroke:#0a5263}
-.cuarto.sel .c-zona{fill:rgba(209,164,87,.35);stroke:#b9873a}
-.cuarto.sel .c-vidrio{fill:#ffe6a8}
+.c-zona{fill:transparent;stroke:transparent;stroke-width:4;stroke-linejoin:round;transition:fill .15s,stroke .15s}
+.cuarto:hover .c-zona,.cuarto:focus-visible .c-zona{fill:rgba(255,255,255,.16);stroke:#fff}
+.cuarto.sel .c-zona{fill:rgba(255,196,77,.30);stroke:#ffb92e}
 .cuarto.ocupado{cursor:not-allowed}
-.cuarto.ocupado .c-vidrio{fill:#b8b0a3}
-.cuarto.ocupado .c-zona{fill:rgba(60,60,60,.12)}
-.cuarto.ocupado:hover .c-zona{fill:rgba(60,60,60,.12);stroke:transparent}
-.dot-ocupado{display:inline-block;width:12px;height:12px;border-radius:3px;background:#b8b0a3;margin-right:6px;vertical-align:-1px}
-.cuarto.apagado{opacity:.25;pointer-events:none}
-.c-num{font:800 12px var(--text);fill:#063f4c;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:3px}
-.edif.anim .cuarto{animation:luz .5s ease backwards}
-.edif.anim .cuarto:nth-of-type(odd){animation-delay:.15s}
-@keyframes luz{from{opacity:0}to{opacity:1}}
+.cuarto.ocupado .c-zona,.cuarto.ocupado:hover .c-zona{fill:rgba(14,22,26,.74);stroke:transparent}
+.cuarto.ocupado .c-num{fill:#aeb8bb;stroke:#1b272b}
+.cuarto.apagado{pointer-events:none}
+.cuarto.apagado .c-zona{fill:rgba(20,32,38,.62)}
+.cuarto.apagado .c-num{opacity:.35}
+.c-num{font:800 21px var(--text);fill:#fff;pointer-events:none;paint-order:stroke;stroke:var(--n,#0a3a47);stroke-width:6px;stroke-linejoin:round}
+.cuarto.sel .c-num{fill:#16272b;stroke:#ffc44d}
+@media (max-width:600px){.c-num{font-size:29px;stroke-width:8px}.c-zona{stroke-width:7}}
+.dot-ocupado{display:inline-block;width:12px;height:12px;border-radius:3px;background:#3b474b;margin-right:6px;vertical-align:-1px}
 .ancla{position:absolute;top:0}
 .reservar3d{position:relative}
 .tipos{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
@@ -369,6 +321,6 @@ const precios = Object.fromEntries(habitaciones.map((h) => [h.id, h]));
 .r3-form{display:grid;gap:14px}
 .r3-cond{margin:10px 0 0;font-size:14px;color:var(--muted);text-align:center}
 .r3-form .fila{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media (max-width:900px){.r3d{grid-template-columns:minmax(0,1fr);row-gap:16px}.r3d-vista{display:contents}.r3d-panel{position:static;order:2}.tipos,#r3-ocupados{order:3}}
+@media (max-width:900px){.r3d{grid-template-columns:minmax(0,1fr);row-gap:16px}.r3d-vista{display:contents}.maq{margin-top:0}.maq-nota{margin-top:-8px}.r3d-panel{position:static;order:2}.tipos,#r3-ocupados{order:3}}
 @media (max-width:480px){.r3-form .fila{grid-template-columns:minmax(0,1fr)}}
 </style>

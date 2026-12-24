@@ -60,12 +60,11 @@ export const habitaciones = [
   },
 ];
 
-// Edificio 3D: distribución real del Hostal Anita (los números de cuarto son EJEMPLO, cámbialos)
+// Edificio 3D: distribución real del Hostal Anita. Puedes cambiar los números de cuarto; si cambias el tipo
+// o la cantidad de cuartos por piso, hay que generar de nuevo la imagen de la maqueta.
 // frente = cuarto frontal (vista a la calle). costado = espacios del frente hacia el fondo.
 // Un espacio con "etiqueta" y sin "num" se dibuja pero no se puede reservar.
 export const edificio = {
-  ancho: 1.7,   // proporción del frente
-  largo: 3.6,   // proporción del fondo
   pisos: [
     { piso: 1, ingreso: true },
     { piso: 2, frente: { num: "201", tipo: "familiar" }, costado: [
