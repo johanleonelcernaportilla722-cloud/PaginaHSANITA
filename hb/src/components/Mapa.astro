@@ -1,9 +1,22 @@
 ---
 import { u } from "../utils/url";
-// Mapa ilustrado e interactivo de la provincia de Barranca.
+// Mapa 3D e interactivo de la provincia de Barranca (relieve ilustrado, no a escala).
+// Las imágenes de día y de noche se generan con maqueta/mapa.py, que también calcula en src/data/mapa.json
+// dónde cae cada lugar. Si cambias x/y en lugares.ts hay que volver a generarlas.
+import geo from "../data/mapa.json";
 import { lugares, categorias } from "../data/lugares";
 import { hostal } from "../data/hostal";
-const H = { x: 312, y: 470 }; // posición del hostal en el mapa (Barranca)
+const [vw, vh] = geo.vb;
+const donde = geo.lugares as Record<string, number[]>;
+// rótulo de río: centrado en un tramo y girado con su pendiente
+const rotulo = (p: number[][], a: number, b: number) => {
+  const q = p.filter((v) => v[0] >= a && v[0] <= b), i = q[0], f = q[q.length - 1];
+  const giro = (Math.atan2(f[1] - i[1], f[0] - i[0]) * 180) / Math.PI;
+  return `translate(${(i[0] + f[0]) / 2} ${Math.min(...q.map((v) => v[1])) - 9}) rotate(${giro.toFixed(1)})`;
+};
+// pines muy juntos en la costa: el círculo se aparta y un tallo señala el punto exacto
+const aparte: Record<string, [number, number]> = { puertochico: [-14, 0], chorrillos: [-42, 0], cristo: [-40, 8], laisla: [-6, 6] };
+const anchoNom = (t: string) => Math.round(t.length * 6.9 + 16);
 const iconos: Record<string, string> = {
   piramide: "M-11 7 H11 V3.5 H8 V0 H5 V-3.5 H2 V-7 H-2 V-3.5 H-5 V0 H-8 V3.5 H-11Z",
   fortaleza: "M-11 8 V-2 H-8.5 V-5 H-6 V-2 H-2 V-8 H2 V-2 H6 V-5 H8.5 V-2 H11 V8Z M-1.6 8 V3 A1.6 1.6 0 0 1 1.6 3 V8Z",
@@ -19,7 +32,7 @@ const iconos: Record<string, string> = {
 <section id="ruta" class="band mapa-sec">
   <div class="wrap">
     <h2>Qué hacer en la provincia de Barranca</h2>
-    <p class="lead">Cinco distritos entre el mar y los valles: Paramonga, Pativilca, Barranca, Supe Puerto y Supe. Toca un lugar del mapa para conocerlo.</p>
+    <p class="lead">Cinco distritos entre el mar y los valles: Paramonga, Pativilca, Barranca, Supe Puerto y Supe. Toca un lugar del mapa para conocerlo y ver por dónde se va desde el hostal.</p>
 
     <div class="m-filtros" role="group" aria-label="Filtrar lugares">
       <button type="button" class="chip activo" data-cat="todos" aria-pressed="true">Todos</button>
@@ -36,60 +49,46 @@ const iconos: Record<string, string> = {
           <button type="button" id="m-reset" aria-label="Ver todo el mapa">⤢</button>
         </div>
         <p class="m-tip">Pellizca o usa + para acercar</p>
-        <svg class="mapa" viewBox="0 50 900 810" role="group" aria-label="Mapa ilustrado de la provincia de Barranca">
+        <svg class="mapa" viewBox={`0 0 ${vw} ${vh}`} role="group" aria-label="Mapa ilustrado de la provincia de Barranca">
           <defs>
-            <linearGradient id="m-mar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fc7c6"/><stop offset="1" stop-color="#0a6f7d"/></linearGradient>
-            <linearGradient id="m-tierra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3dcae"/><stop offset=".6" stop-color="#e8c58c"/><stop offset="1" stop-color="#cfa46c"/></linearGradient>
-            <pattern id="m-olas" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 q15 -8 30 0 t30 0" fill="none" stroke="#bff0ee" stroke-width="2" opacity=".45"/></pattern>
+            <filter id="m-sombra" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#04202a" flood-opacity=".45" /></filter>
           </defs>
-          <!-- tierra y mar -->
-          <rect width="900" height="1000" fill="url(#m-tierra)"/>
-          <path id="costa" d="M0 0 H372 C346 150 300 330 262 420 C236 490 236 560 196 630 C160 690 150 760 116 830 C92 880 70 940 52 1000 H0Z" fill="url(#m-mar)"/>
-          <path d="M0 0 H372 C346 150 300 330 262 420 C236 490 236 560 196 630 C160 690 150 760 116 830 C92 880 70 940 52 1000 H0Z" fill="url(#m-olas)"/>
-          <path d="M372 0 C346 150 300 330 262 420 C236 490 236 560 196 630 C160 690 150 760 116 830 C92 880 70 940 52 1000" fill="none" stroke="#fff7e6" stroke-width="6" opacity=".8"/>
-          <!-- cerros -->
-          {[[760,100],[840,260],[720,450],[860,540],[800,800],[600,820]].map(([x,y]) => (
-            <g transform={`translate(${x} ${y})`}><path d="M-70 30 L-10 -40 L20 -10 L40 -30 L90 30Z" fill="#c4955c"/><path d="M-10 -40 L20 -10 L5 30 L-70 30Z" fill="#d8ad74"/></g>
-          ))}
-          <!-- valles (ríos con campiña) -->
-          <path d="M900 150 C760 160 640 200 520 190 C450 186 400 200 352 212" fill="none" stroke="#9cc27a" stroke-width="44" stroke-linecap="round" opacity=".55"/>
-          <path d="M900 150 C760 160 640 200 520 190 C450 186 400 200 352 212" fill="none" stroke="#2f8fa3" stroke-width="5" stroke-linecap="round"/>
-          <path d="M900 320 C760 300 620 360 480 350 C400 345 340 360 296 372" fill="none" stroke="#9cc27a" stroke-width="54" stroke-linecap="round" opacity=".55"/>
-          <path d="M900 320 C760 300 620 360 480 350 C400 345 340 360 296 372" fill="none" stroke="#2f8fa3" stroke-width="6" stroke-linecap="round"/>
-          <path d="M900 640 C780 700 680 700 600 690 C480 676 380 650 214 632" fill="none" stroke="#9cc27a" stroke-width="44" stroke-linecap="round" opacity=".55"/>
-          <path d="M900 640 C780 700 680 700 600 690 C480 676 380 650 214 632" fill="none" stroke="#2f8fa3" stroke-width="5" stroke-linecap="round"/>
-          <text x="470" y="176" class="m-rio">Río Fortaleza</text>
-          <text x="740" y="300" class="m-rio">Río Pativilca</text>
-          <text x="740" y="668" class="m-rio">Río Supe</text>
-          <!-- Panamericana -->
-          <path d="M440 0 C410 160 372 330 336 430 C310 500 300 580 262 650 C226 716 206 800 168 880 C150 920 136 960 124 1000" fill="none" stroke="#4d453e" stroke-width="16" stroke-linecap="round"/>
-          <path d="M440 0 C410 160 372 330 336 430 C310 500 300 580 262 650 C226 716 206 800 168 880 C150 920 136 960 124 1000" fill="none" stroke="#ffe29a" stroke-width="2.5" stroke-dasharray="12 10"/>
-          <g transform="translate(392 285) rotate(-73)"><text class="m-via">Panamericana Norte</text></g>
-          <!-- océano y ciudades -->
-          <text x="70" y="330" class="m-oceano">Océano Pacífico</text>
-          {[["PARAMONGA",412,188],["PATIVILCA",410,376],["BARRANCA",350,520],["SUPE PUERTO",214,760],["SUPE",318,690]].map(([t,x,y]) => (
-            <text x={x} y={y} class="m-ciudad">{t}</text>
-          ))}
+          <image class="m-dia" width={vw} height={vh} data-chica={u("/img/mapa-dia-1000.webp")} data-grande={u("/img/mapa-dia.webp")} />
+          <image class="m-noche" width={vw} height={vh} data-chica={u("/img/mapa-noche-1000.webp")} data-grande={u("/img/mapa-noche.webp")} />
+          <path class="m-ruta-borde" id="m-ruta-b" d="" /><path class="m-ruta" id="m-ruta" d="" pathLength="100" />
+          <g class="m-textos">
+            <text class="m-rio" text-anchor="middle" transform={rotulo(geo.rios.fortaleza, 850, 960)}>Río Fortaleza</text>
+            <text class="m-rio" text-anchor="middle" transform={rotulo(geo.rios.pativilca, 780, 890)}>Río Pativilca</text>
+            <text class="m-rio" text-anchor="middle" transform={rotulo(geo.rios.supe, 480, 570)}>Río Supe</text>
+            <text class="m-oceano" transform="translate(96 330) rotate(-69)">Océano Pacífico</text>
+            <text class="m-via" transform="translate(163 893) rotate(-64)">Panamericana Norte</text>
+          </g>
           <!-- hostal -->
-          <g class="m-hostal" transform={`translate(${H.x} ${H.y})`}><g class="m-in">
-            <circle r="26" fill="#d1a457" opacity=".25"><animate attributeName="r" values="18;30;18" dur="3s" repeatCount="indefinite"/></circle>
-            <circle r="15" fill="#fff" stroke="#d1a457" stroke-width="3"/>
-            <image href={u("/img/isotipo-anita.svg")} x="-12" y="-9" width="24" height="18"/>
-            <text x="20" y="5" class="m-hostal-txt">{hostal.nombre}</text>
+          <g class="m-hostal" transform={`translate(${geo.hostal[0]} ${geo.hostal[1]})`}><g class="m-in">
+            <circle cy="-26" r="24" fill="#e4b866" opacity=".35"><animate attributeName="r" values="20;32;20" dur="3s" repeatCount="indefinite"/></circle>
+            <path d="M-7 -12 L0 0 L7 -12Z" fill="#e4b866"/>
+            <circle cy="-26" r="19" fill="#fff" stroke="#e4b866" stroke-width="4"/>
+            <image href={u("/img/isotipo-anita.svg")} x="-13" y="-36" width="26" height="20"/>
+            <g class="m-hostal-nom" transform="translate(24 -26)"><rect y="-14" width="118" height="28" rx="4" fill="#073c48"/><text x="59" y="6" text-anchor="middle">{hostal.nombre}</text></g>
           </g></g>
           <!-- lugares -->
-          {lugares.map((l) => (
-            <g class="m-pin" tabindex="0" role="button" data-id={l.id} data-cat={l.cat} transform={`translate(${l.x} ${l.y})`} aria-label={`${l.nombre}, ${l.distrito}`} aria-pressed="false">
-              <title>{l.nombre}</title>
-              <g class="m-in">
-                <ellipse cx="0" cy="2" rx="9" ry="3.5" fill="#000" opacity=".22"/>
-                <path d="M-6 -14 L0 0 L6 -14Z" fill={categorias[l.cat].color}/>
-                <circle class="m-badge" cy="-30" r="19" fill="#fffaf0" stroke={categorias[l.cat].color} stroke-width="4"/>
-                <path transform="translate(0 -30)" d={iconos[l.icono]} fill={categorias[l.cat].color} fill-rule="evenodd"/>
-                <text x={l.lado === "i" ? -25 : 25} y="-25" text-anchor={l.lado === "i" ? "end" : "start"} class="m-nom">{l.nombre}</text>
+          {lugares.map((l) => {
+            const [x, y] = donde[l.id], w = anchoNom(l.nombre), izq = l.lado === "i", [dx, dy] = aparte[l.id] ?? [0, 0];
+            return (
+              <g class="m-pin" tabindex="0" role="button" data-id={l.id} data-cat={l.cat} transform={`translate(${x} ${y})`} aria-label={`${l.nombre}, ${l.distrito}`} aria-pressed="false">
+                <title>{l.nombre}</title>
+                <g class="m-in">
+                  {(dx || dy) && <g><path d={`M0 0L${dx} ${dy - 24}`} stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d={`M0 0L${dx} ${dy - 24}`} stroke={categorias[l.cat].color} stroke-width="2.5" stroke-linecap="round"/><circle r="3.5" fill={categorias[l.cat].color} stroke="#fff" stroke-width="1.5"/></g>}
+                  <g transform={`translate(${dx} ${dy})`}>
+                    <g class="m-nom" transform={`translate(${izq ? -21 - w : 21} -24)`}><rect y="-12" width={w} height="24" rx="4"/><text x={w / 2} y="5" text-anchor="middle">{l.nombre}</text></g>
+                    {!(dx || dy) && <path d="M-6 -11 L0 0 L6 -11Z" fill={categorias[l.cat].color}/>}
+                    <circle class="m-badge" cy="-24" r="17" fill={categorias[l.cat].color} stroke="#fff" stroke-width="3"/>
+                    <path transform="translate(0 -24) scale(.92)" d={iconos[l.icono]} fill="#fff" fill-rule="evenodd"/>
+                  </g>
+                </g>
               </g>
-            </g>
-          ))}
+            );
+          })}
         </svg>
       </div>
 
@@ -116,26 +115,34 @@ const iconos: Record<string, string> = {
         </ul>
       </aside>
     </div>
-    <p class="nota">Mapa ilustrado y referencial, no a escala. Los kilómetros son de la Panamericana Norte; confirma horarios antes de ir.</p>
+    <p class="nota">Mapa ilustrado y referencial, no a escala; la línea dorada es orientativa. Los kilómetros son de la Panamericana Norte; confirma horarios antes de ir.</p>
   </div>
 </section>
 
-<script is:inline define:vars={{ lugares, categorias, blogBase: u("/blog/") }}>
+<script is:inline define:vars={{ lugares, categorias, geo, blogBase: u("/blog/") }}>
 {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('.m-hostal animate').forEach((a) => a.remove());
   const pins = [...document.querySelectorAll('.m-pin')];
   const items = [...document.querySelectorAll('.m-lista li')];
   const chips = [...document.querySelectorAll('.m-filtros .chip')];
   const $ = (id) => document.getElementById(id);
+  // línea dorada desde el hostal hasta el lugar
+  const trazar = (pts) => {
+    const d = pts ? 'M' + pts.map((p) => p.join(' ')).join('L') : '';
+    $('m-ruta-b').setAttribute('d', d); const r = $('m-ruta'); r.setAttribute('d', d);
+    r.classList.remove('va'); void r.getBoundingClientRect(); if (d) r.classList.add('va');
+  };
   const elegir = (id) => {
     const l = lugares.find((x) => x.id === id); if (!l) return;
     pins.forEach((p) => { const on = p.dataset.id === id; p.classList.toggle('sel', on); p.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     items.forEach((i) => i.classList.toggle('sel', i.querySelector('button').dataset.id === id));
-    const sel = pins.find((p) => p.dataset.id === id); if (sel) sel.parentNode.appendChild(sel);
+    const sel = pins.find((p) => p.dataset.id === id); if (sel) { sel.classList.remove('oculto'); sel.parentNode.appendChild(sel); }
     $('m-vacio').hidden = true; $('m-info').hidden = false;
+    const donde = geo.lugares[id];
+    trazar(geo.rutas[id]);
     if (matchMedia('(max-width: 900px)').matches) {
       // en celular: acerca el mapa al lugar elegido y lo muestra
-      const w = base.w / 2.4; vb.w = w; vb.x = l.x - w / 2; vb.y = l.y - (w * base.h / base.w) * 0.45; aplicar();
+      const w = base.w / 2.4; vb.w = w; vb.x = donde[0] - w / 2; vb.y = donde[1] - (w * base.h / base.w) * 0.45; aplicar();
       document.querySelector('.m-lienzo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }
     $('m-cat').textContent = categorias[l.cat].nombre; $('m-cat').style.background = categorias[l.cat].color;
@@ -147,27 +154,40 @@ const iconos: Record<string, string> = {
   };
   // ---- zoom, arrastre y tamaño constante de íconos ----
   const svg = document.querySelector('.mapa');
-  const base = { x: 0, y: 50, w: 900, h: 810 };
+  const base = { x: 0, y: 0, w: geo.vb[0], h: geo.vb[1] };
   const vb = { ...base };
   const inners = [...svg.querySelectorAll('.m-in')];
+  // Imágenes: se cargan al acercarse a la sección; la grande solo si la pantalla o el zoom la necesitan
+  let visible = false;
+  const cargarMapa = () => {
+    if (!visible) return;
+    const im = svg.querySelector(document.documentElement.dataset.luz === 'noche' ? '.m-noche' : '.m-dia');
+    const grande = svg.clientWidth * (base.w / vb.w) * Math.min(2, devicePixelRatio || 1) > 1150;
+    const src = grande ? im.dataset.grande : im.dataset.chica;
+    if (im.dataset.puesta === im.dataset.grande || im.dataset.puesta === src) return;
+    im.dataset.puesta = src; const pre = new Image(); pre.onload = () => im.setAttribute('href', src); pre.src = src;
+  };
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { visible = true; cargarMapa(); o.disconnect(); } }, { rootMargin: '700px' }).observe(svg);
+  document.addEventListener('hostal:luz', cargarMapa);
   const aplicar = () => {
-    vb.w = Math.min(base.w, Math.max(base.w / 5, vb.w)); vb.h = vb.w * base.h / base.w;
+    vb.w = Math.min(base.w, Math.max(base.w / 4, vb.w)); vb.h = vb.w * base.h / base.w;
     vb.x = Math.min(base.x + base.w - vb.w, Math.max(base.x, vb.x));
     vb.y = Math.min(base.y + base.h - vb.h, Math.max(base.y, vb.y));
     svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
     const escala = svg.clientWidth / vb.w;            // px de pantalla por unidad del mapa
-    const k = Math.min(1.3, Math.max(0.3, 15 / (19 * escala)));
+    const k = Math.min(1.75, Math.max(0.28, (svg.clientWidth < 560 ? 11.5 : 14.5) / (17 * escala)));
     inners.forEach((g) => g.setAttribute('transform', `scale(${k.toFixed(3)})`));
-    svg.classList.toggle('sin-nombres', escala < 0.62);
+    svg.classList.toggle('sin-nombres', escala < 0.56);
     svg.classList.toggle('con-zoom', vb.w < base.w - 1);
+    cargarMapa();
   };
   const zoom = (f, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2) => {
-    const nw = Math.min(base.w, Math.max(base.w / 5, vb.w / f));
+    const nw = Math.min(base.w, Math.max(base.w / 4, vb.w / f));
     const r = nw / vb.w;
     vb.x = cx - (cx - vb.x) * r; vb.y = cy - (cy - vb.y) * r; vb.w = nw; aplicar();
   };
   const aMapa = (px, py) => { const b = svg.getBoundingClientRect(); return [vb.x + (px - b.left) * vb.w / b.width, vb.y + (py - b.top) * vb.h / b.height]; };
-  $('m-mas').addEventListener('click', () => (vb.w >= base.w - 1 ? zoom(1.6, 312, 470) : zoom(1.6)));
+  $('m-mas').addEventListener('click', () => (vb.w >= base.w - 1 ? zoom(1.6, geo.hostal[0], geo.hostal[1]) : zoom(1.6)));
   $('m-menos').addEventListener('click', () => zoom(1 / 1.6));
   $('m-reset').addEventListener('click', () => { Object.assign(vb, base); aplicar(); });
   const ptrs = new Map(); let movio = false, ini = null;
@@ -190,9 +210,9 @@ const iconos: Record<string, string> = {
   svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
   svg.addEventListener('click', (e) => { if (movio) { e.stopPropagation(); e.preventDefault(); movio = false; } }, true);
   svg.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); const [cx, cy] = aMapa(e.clientX, e.clientY); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, cx, cy); }, { passive: false });
-  new ResizeObserver(aplicar).observe(svg);
+  new ResizeObserver(() => aplicar()).observe(svg);
   aplicar();
-  $('m-cerrar').addEventListener('click', () => { $('m-info').hidden = true; $('m-vacio').hidden = false; pins.forEach((p) => { p.classList.remove('sel'); p.setAttribute('aria-pressed', 'false'); }); items.forEach((i) => i.classList.remove('sel')); });
+  $('m-cerrar').addEventListener('click', () => { $('m-info').hidden = true; $('m-vacio').hidden = false; trazar(null); pins.forEach((p) => { p.classList.remove('sel'); p.setAttribute('aria-pressed', 'false'); }); items.forEach((i) => i.classList.remove('sel')); });
 
   pins.forEach((p) => {
     p.addEventListener('click', () => elegir(p.dataset.id));
@@ -214,44 +234,59 @@ const iconos: Record<string, string> = {
 .m-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .m-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 .m-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(18px,3vw,36px);align-items:start;margin-top:18px}
-.m-lienzo{position:relative;border-radius:var(--r);overflow:hidden;box-shadow:0 10px 30px rgba(6,63,76,.18);background:#e8c58c}
+.m-lienzo{position:relative;border-radius:var(--r);overflow:hidden;box-shadow:0 10px 30px rgba(6,63,76,.18);background:#1d6f86}
 .mapa{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .mapa.con-zoom{touch-action:none;cursor:grab}
 .m-lienzo:has(.con-zoom) .m-tip{display:none}
 .mapa.sin-nombres .m-pin:not(.sel) .m-nom{display:none}
-.mapa > path,.mapa > g:not(.m-pin),.mapa > text,.mapa > rect{pointer-events:none}
-.m-rio{font:italic 600 18px var(--script);fill:#1f6f80}
-.m-via{font:700 13px var(--text);fill:#4d453e;letter-spacing:.06em}
-.m-oceano{font:italic 500 30px var(--display);fill:#e6fbfa;opacity:.85}
-.m-ciudad{font:800 15px var(--text);fill:#5a4630;letter-spacing:.16em;opacity:.75}
-.m-hostal-txt{font:italic 700 17px var(--display);fill:#063f4c;paint-order:stroke;stroke:#fff6e3;stroke-width:5px}
+.mapa > path,.mapa > image,.m-textos,.m-hostal{pointer-events:none}
+.mapa > image{transition:opacity .6s}
+.m-noche,html[data-luz="noche"] .m-dia{opacity:0}
+html[data-luz="noche"] .m-noche{opacity:1}
+.m-textos text{paint-order:stroke;stroke-linejoin:round}
+.m-rio{font:italic 600 17px var(--display);fill:#eafaff;stroke:rgba(6,62,84,.75);stroke-width:4px}
+.m-oceano{font:400 34px var(--display);fill:#fff;opacity:.72;letter-spacing:.04em}
+.m-via{font:700 13px var(--text);fill:#fff;stroke:rgba(40,34,28,.8);stroke-width:4px;letter-spacing:.05em}
+.m-hostal-nom text{font:400 17px var(--display);fill:#fff}
 .m-pin{cursor:pointer;outline:none;transition:opacity .2s}
-.m-pin:hover .m-badge,.m-pin:focus-visible .m-badge{stroke-width:6}
-.m-pin.sel .m-badge{fill:#ffe6a8;stroke-width:6}
-.m-pin:focus-visible .m-badge{stroke:#063f4c}
-.m-nom{font:700 14px var(--text);fill:#10262c;paint-order:stroke;stroke:#fff6e3;stroke-width:4.5px}
-.m-pin.sel .m-nom{fill:#063f4c;font-size:15px}
-.m-pin.oculto{opacity:.12;pointer-events:none}
+.m-badge{filter:url(#m-sombra);transition:stroke-width .15s}
+.m-nom rect{fill:rgba(255,255,255,.93)}
+.m-nom text{font:700 13.5px var(--text);fill:#10262c}
+.m-pin:hover .m-badge,.m-pin:focus-visible .m-badge{stroke-width:5.5}
+.m-pin:hover .m-nom rect,.m-pin:focus-visible .m-nom rect{fill:#fff}
+.m-pin.sel .m-badge{stroke:#ffc44d;stroke-width:5.5}
+.m-pin.sel .m-nom rect{fill:#ffc44d}
+.m-ruta,.m-ruta-borde{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.m-ruta-borde{stroke:rgba(20,28,32,.65);stroke-width:9}
+.m-ruta{stroke:#ffc44d;stroke-width:5;stroke-dasharray:100;stroke-dashoffset:0}
+.m-ruta.va{animation:mruta 1.1s ease-out}
+@keyframes mruta{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.m-pin.oculto{opacity:0;pointer-events:none}
 .m-ficha{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2.6vw,26px);display:grid;gap:14px;position:sticky;top:90px}
 .m-ficha h3{font-size:26px;color:var(--sea-ink)}
 .m-ficha p{color:var(--ink)}
 .m-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
 #m-cat{color:#fff;font-weight:700;padding:3px 10px;border-radius:var(--r);font-size:13px}
 .m-km{font-weight:700;color:var(--muted)!important;font-size:15px}
+.m-acciones .btn[hidden]{display:none}
 .m-acciones{display:flex;flex-wrap:wrap;gap:10px}
-.m-lista{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px;max-height:320px;overflow:auto;border-top:2px solid var(--line);padding-top:10px}
+.m-lista{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px;max-height:clamp(320px,40vw,470px);overflow:auto;border-top:2px solid var(--line);padding-top:10px}
+.m-lista li[hidden]{display:none}
 .m-lista button{width:100%;text-align:left;background:none;border:0;border-radius:var(--r);padding:8px 10px;min-height:44px;font:600 15px var(--text);color:var(--ink);cursor:pointer;display:flex;align-items:center;flex-wrap:wrap}
 .m-lista button small{margin-left:auto;color:var(--muted);font-weight:400;font-size:13px}
 .m-lista button:hover,.m-lista li.sel button{background:var(--soft)}
-.m-zoom{position:absolute;right:12px;top:12px;z-index:2;display:grid;gap:6px}
+.m-zoom{position:absolute;right:12px;bottom:12px;z-index:2;display:grid;gap:6px}
 .m-zoom button{width:44px;height:44px;border-radius:var(--r);border:0;background:#fffaf0;color:#063f4c;font:700 22px var(--text);box-shadow:0 3px 10px rgba(6,63,76,.25);cursor:pointer}
 .m-zoom button:hover{background:#fff}
 .m-tip{display:none;position:absolute;left:12px;bottom:12px;z-index:2;margin:0;background:rgba(6,63,76,.85);color:#fff;font-size:13px;padding:6px 12px;border-radius:var(--r);pointer-events:none}
+#m-info:not([hidden]),#m-vacio:not([hidden]){display:grid;gap:10px}
+.m-ficha:has(#m-info:not([hidden])) .m-lista{max-height:clamp(220px,24vw,300px)}
 .m-cerrar{display:none}
 @media (max-width:900px){
   .m-grid{grid-template-columns:minmax(0,1fr)}
   .m-ficha{position:static}
   .m-tip{display:block}
+  .m-via{display:none}
   #m-info:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;gap:10px;background:var(--bg);border-radius:var(--r) 22px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(6,63,76,.3);max-height:70vh;overflow:auto;animation:subir .25s ease}
   #m-info::before{content:"";position:absolute;top:9px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
   .m-cerrar{display:grid;place-items:center;position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:700 24px var(--text);cursor:pointer}

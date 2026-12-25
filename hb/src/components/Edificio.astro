@@ -135,6 +135,8 @@ const tam = "(max-width: 900px) 92vw, 660px";
   const ponerLuz = (modo) => {
     if (modo === 'noche' && !nocheImg.src) { nocheImg.srcset = nocheImg.dataset.srcset; nocheImg.src = nocheImg.dataset.src; }
     maq.classList.toggle('noche', modo === 'noche');
+    // el mapa de lugares usa la misma luz
+    if (document.documentElement.dataset.luz !== modo) { document.documentElement.dataset.luz = modo; document.dispatchEvent(new CustomEvent('hostal:luz')); }
     maq.querySelectorAll('.maq-luz button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.luz === modo ? 'true' : 'false'));
   };
   maq.querySelectorAll('.maq-luz button').forEach((b) => b.addEventListener('click', () => { luzManual = true; ponerLuz(b.dataset.luz); }));
