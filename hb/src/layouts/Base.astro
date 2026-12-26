@@ -6,6 +6,8 @@ import "@fontsource/overpass/800.css";
 import { u } from "../utils/url";
 import { hostal, habitaciones, edificio, incluye } from "../data/hostal";
 import { fiestas } from "../data/fiestas";
+import Medicion from "../components/Medicion.astro";
+import AvisoMedicion from "../components/AvisoMedicion.astro";
 const {
   title = `Hostal en Barranca, Perú, a una cuadra de la plaza | ${hostal.nombre}`,
   description = "Hostal en Barranca a una cuadra de la plaza: habitaciones para 2 y 4 personas con baño privado, agua caliente y wifi. Cerca de Caral y las playas.",
@@ -74,6 +76,7 @@ const negocio = {
     }
     </script>
   )}
+  <Medicion />
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -104,6 +107,7 @@ const negocio = {
     }
   }
   </script>
+  <AvisoMedicion />
 </body>
 </html>
 

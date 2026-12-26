@@ -19,6 +19,7 @@ const redes = [["Facebook", hostal.redes.facebook], ["Instagram", hostal.redes.i
         <a href={u("/resenas/")}>Reseñas</a>
         <a href={u("/blog/")}>Blog</a>
         <a href={u("/rss.xml")}>RSS</a>
+        <a href={u("/privacidad/")}>Privacidad</a>
         {redes.map(([nombre, url]) => <a href={url} rel="noopener">{nombre}</a>)}
         {hostal.libroReclamaciones && <a href={hostal.libroReclamaciones}>Libro de Reclamaciones</a>}
       </nav>

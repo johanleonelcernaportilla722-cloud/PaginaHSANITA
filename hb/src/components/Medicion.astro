@@ -1,0 +1,33 @@
+---
+// Google Analytics y verificación de Search Console. Los códigos van en src/data/medicion.ts
+import { medicion } from "../data/medicion";
+const id = medicion.analytics.trim();
+---
+{medicion.searchConsole && <meta name="google-site-verification" content={medicion.searchConsole} />}
+{id && <script is:inline define:vars={{ id }}>
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  let elegido = null;
+  try { elegido = localStorage.getItem('medicion'); } catch (e) {}
+  const no = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+  // Sin publicidad para nadie. En Europa la medición con cookies queda apagada hasta que la persona acepte.
+  gtag('consent', 'default', { ...no, analytics_storage: elegido === 'no' ? 'denied' : 'granted' });
+  if (elegido !== 'si') gtag('consent', 'default', { ...no, analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+  if (elegido !== 'no') {
+    gtag('js', new Date());
+    gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id; document.head.appendChild(s);
+
+    // Lo que interesa al hostal: quién escribe por WhatsApp y qué mira
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest) return;
+      const a = e.target.closest('a[href]'), zona = (el) => (el.closest('section[id]') || {}).id || (el.closest('header') ? 'menu' : el.closest('footer') ? 'pie' : el.classList.contains('wa-float') ? 'boton_flotante' : el.closest('.f-barra') ? 'barra_fiestas' : 'otro');
+      if (a && a.href.includes('wa.me/')) gtag('event', 'whatsapp', { desde: zona(a), pagina: location.pathname });
+      else if (a && /google\.[a-z.]+\/maps|maps\.app/.test(a.href)) gtag('event', 'como_llegar', { desde: zona(a) });
+      const c = e.target.closest('.cuarto:not(.ocupado)'), p = e.target.closest('[data-plato]'), l = e.target.closest('.m-pin, .m-lista [data-id]');
+      if (c) gtag('event', 'ver_cuarto', { cuarto: c.dataset.num, tipo: c.dataset.tipo });
+      if (p) gtag('event', 'ver_plato', { plato: p.textContent.trim() });
+      if (l) gtag('event', 'ver_lugar', { lugar: l.dataset.id });
+    }, true);
+  }
+</script>}
