@@ -1,73 +1,177 @@
 ---
-// Sección "Qué comer": platos típicos agrupados por momento del día, con ilustración propia.
-import { comida } from "../data/hostal";
+// Sección "Qué comer": una mesa servida, vista desde arriba, que cambia con el momento del día.
+// Las mesas (img/mesa-*.webp) son imágenes 3D con los platos vacíos; encima va la foto recortada de cada comida.
+// Las posiciones de los platos deben coincidir con PLATOS en maqueta/mesa.py.
+import { comida, hostal } from "../data/hostal";
 import { u } from "../utils/url";
 
 const grupos = [
-  { id: "desayuno", titulo: "Para el desayuno", nota: "Temprano, antes de salir a Caral." },
-  { id: "almuerzo", titulo: "Para el almuerzo", nota: "Frente al mar o en el centro." },
-  { id: "antojo", titulo: "Para el antojo", nota: "Dulces y algo para brindar." },
-];
+  { id: "desayuno", tab: "Desayuno", titulo: "Para el desayuno", nota: "Temprano, antes de salir a Caral.", platos: [[318, 300, 215], [716, 430, 205], [352, 728, 205]] },
+  // orden de la comida: tacu tacu al plato turquesa, ceviche y carapulcra a los blancos, arroz con pato al terracota
+  { id: "almuerzo", tab: "Almuerzo", titulo: "Para el almuerzo", nota: "Frente al mar o en el centro.", platos: [[776, 232, 184], [222, 238, 184], [224, 740, 184], [778, 744, 184]] },
+  { id: "antojo", tab: "Antojo", titulo: "Para el antojo", nota: "Dulces y algo para brindar.", platos: [[338, 352, 232], [700, 672, 216]] },
+].map((g) => ({ ...g, comidas: (comida as any[]).filter((c) => c.momento === g.id).slice(0, g.platos.length) }));
+const llena = (c: any) => c.foto.includes("pisco"); // la bandeja cubre todo el plato
+const pregunta = (n: string) => `https://wa.me/${hostal.whatsapp}?text=${encodeURIComponent(`Hola, vi la web de ${hostal.nombre}. ¿Dónde me recomiendan probar ${n.toLowerCase()} cerca del hostal?`)}`;
 ---
-<section id="comer" class="band comer">
+<section id="comer" class="band comer" data-momento="desayuno">
   <div class="wrap">
     <div class="comer-cab">
       <div>
         <h2>Qué comer en Barranca y el Norte Chico</h2>
-        <p class="lead">Del tamal supano al tacu tacu: el mar y el valle se juntan en la mesa. Estos son los platos que tienes que probar.</p>
+        <p class="lead">Del tamal supano al tacu tacu: el mar y el valle se juntan en la mesa. Toca un plato para conocerlo.</p>
+      </div>
+      <div class="com-tabs" role="group" aria-label="Momento del día">
+        {grupos.map((g, i) => <button type="button" data-ver={g.id} aria-pressed={i === 0 ? "true" : "false"}>{g.tab}</button>)}
       </div>
     </div>
 
-    <div class="carta">
-      {grupos.map((g) => (
-        <section class="carta-col" aria-labelledby={`carta-${g.id}`}>
-          <h3 class="carta-mom" id={`carta-${g.id}`}>{g.titulo}</h3>
-          <p class="carta-nota">{g.nota}</p>
-          <ul class="carta-lista">
-            {comida.filter((c) => c.momento === g.id).map((c) => (
-              <li class="plato">
-                <img class="plato-foto" src={c.foto} alt={c.n} width="120" height="120" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                <div>
+    <div class="com-grid">
+      <div class="mesa">
+        {grupos.map((g, i) => (
+          <div class={`mesa-esc ${i === 0 ? "on" : ""}`} data-esc={g.id}>
+            <img class="mesa-fondo" data-src={u(`/img/mesa-${g.id}.webp`)} data-srcset={`${u(`/img/mesa-${g.id}-800.webp`)} 800w, ${u(`/img/mesa-${g.id}.webp`)} 1400w`} sizes="(max-width: 960px) 92vw, 640px" width="1000" height="1000" alt="" decoding="async" />
+            {g.comidas.map((c, k) => {
+              const [x, y, r] = g.platos[k];
+              return (
+                <button type="button" class={`mesa-plato ${llena(c) ? "llena" : ""}`} data-plato={`${g.id}-${k}`} aria-pressed="false" aria-label={`Ver ${c.n}`}
+                  style={`left:${(x - r) / 10}%;top:${(y - r) / 10}%;width:${r / 5}%`}>
+                  <img data-src={u(c.foto)} width="520" height="520" alt="" decoding="async" />
+                  <span>{c.n}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div class="com-cartas">
+        {grupos.map((g) => (
+          <section class="carta-col" data-carta={g.id} aria-labelledby={`carta-${g.id}`}>
+            <h3 class="carta-mom" id={`carta-${g.id}`}>{g.titulo}</h3>
+            <p class="carta-nota">{g.nota}</p>
+            <ul class="carta-lista">
+              {g.comidas.map((c, k) => (
+                <li class="plato" data-item={`${g.id}-${k}`}>
                   <h4>{c.n}</h4>
                   <span class="plato-de">{c.de}</span>
                   <p>{c.d}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                  <div class="plato-acc">
+                    <a href={pregunta(c.n)}>Pregúntanos dónde probarlo</a>
+                    {c.mapa && <a href="#ruta" data-mapa={c.mapa}>Ver en el mapa</a>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
 
     <p class="comer-pie">¿Quieres saber más? Lee <a href={u("/blog/comida-tipica-de-barranca/")}>la guía de comida típica de Barranca</a>.</p>
     <details class="creditos">
       <summary>Créditos de las fotos</summary>
-      <p>Fotos de Wikimedia Commons. {comida.filter((c) => c.credito).map((c, i, arr) => (
+      <p>Fotos de Wikimedia Commons, recortadas y con el color ajustado; cada una conserva su licencia. La mesa es una ilustración 3D. {(comida as any[]).filter((c) => c.credito).map((c, i, arr) => (
         <span>{c.n}: <a href={c.credito.url} rel="noopener" target="_blank">{c.credito.autor}</a>, {c.credito.licencia}{i < arr.length - 1 ? "; " : "."}</span>
       ))}</p>
     </details>
   </div>
 </section>
 
+<script is:inline>
+{
+  const sec = document.getElementById('comer');
+  const todos = (q) => [...sec.querySelectorAll(q)];
+  let cerca = false, manual = false;
+  const cargar = (id) => todos(`[data-esc="${id}"] img[data-src]`).forEach((im) => {
+    if (im.dataset.srcset) im.srcset = im.dataset.srcset;
+    im.src = im.dataset.src; delete im.dataset.src;
+  });
+  const elegir = (clave) => {
+    todos('.mesa-plato').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plato === clave ? 'true' : 'false'));
+    todos('.plato').forEach((l) => l.classList.toggle('sel', l.dataset.item === clave));
+    sec.classList.toggle('con-sel', !!clave);
+  };
+  const ver = (id) => {
+    if (sec.dataset.momento === id && sec.classList.contains('lista')) return;
+    sec.dataset.momento = id; sec.classList.add('lista');
+    if (cerca) cargar(id);
+    todos('.mesa-esc').forEach((e) => { const on = e.dataset.esc === id; e.classList.toggle('on', on); e.inert = !on; });
+    todos('[data-carta]').forEach((e) => { e.hidden = e.dataset.carta !== id; });
+    todos('[data-ver]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ver === id ? 'true' : 'false'));
+    elegir(`${id}-0`);
+  };
+  // la mesa empieza en el momento que corresponde a la hora de Perú
+  const porHora = () => {
+    if (manual) return;
+    const h = (new Date().getUTCHours() + 19) % 24;
+    ver(h >= 5 && h < 11 ? 'desayuno' : h >= 11 && h < 16 ? 'almuerzo' : 'antojo');
+  };
+  porHora(); setInterval(porHora, 60000);
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { cerca = true; cargar(sec.dataset.momento); o.disconnect(); } }, { rootMargin: '700px' }).observe(sec);
+  sec.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-ver]'), pl = e.target.closest('[data-plato]'), it = e.target.closest('[data-item]'), mp = e.target.closest('[data-mapa]');
+    if (tab) { manual = true; ver(tab.dataset.ver); }
+    else if (mp) { // abre el lugar en el mapa de "Qué visitar"
+      const b = document.querySelector(`.m-lista [data-id="${mp.dataset.mapa}"]`); if (b) b.click();
+    }
+    else if (pl) {
+      manual = true; elegir(pl.dataset.plato);
+      const li = sec.querySelector(`[data-item="${pl.dataset.plato}"]`), r = li.getBoundingClientRect();
+      if (r.bottom > innerHeight) li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    else if (it && !e.target.closest('a')) { manual = true; elegir(it.dataset.item); }
+  });
+  todos('[data-ver]').forEach((b) => b.addEventListener('pointerenter', () => { if (cerca) cargar(b.dataset.ver); }));
+}
+</script>
+
 <style is:global>
 .comer{background:var(--bg)}
-.carta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px clamp(28px,4vw,56px);margin-top:clamp(40px,5vw,64px)}
-.carta-col{border-top:2px solid var(--ink);padding-top:16px}
-.carta-mom{font:400 24px/1.2 var(--display);color:var(--ink)}
-.carta-nota{color:var(--muted);margin-top:4px;font-size:15px}
-.carta-lista{list-style:none;padding:0;margin:22px 0 0;display:grid}
-.plato{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:start;padding:18px 0;border-top:1px solid var(--line)}
-.plato:first-child{border-top:0;padding-top:0}
-.plato-foto{width:104px;height:104px;object-fit:cover;border-radius:var(--r);background:var(--soft);display:block}
-.plato h4{font:400 19px/1.25 var(--display);color:var(--ink);margin:0}
-.plato-de{display:block;font:600 13px/1.4 var(--text);color:var(--sea);margin-top:2px}
-.plato p{color:var(--muted);margin-top:6px;line-height:1.5;font-size:15px}
-.comer-pie{margin-top:clamp(36px,4vw,56px);color:var(--muted)}
+.comer-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px 48px}
+.comer-cab > div:first-child{flex:1 1 480px}
+.com-tabs{display:flex;border:1px solid var(--line);border-radius:var(--r);padding:4px;background:var(--soft)}
+.com-tabs button{border:0;background:none;min-height:44px;padding:0 20px;border-radius:3px;font:600 16px var(--text);color:var(--ink);cursor:pointer}
+.com-tabs button[aria-pressed=true]{background:var(--sea);color:#fff}
+.com-grid{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:clamp(32px,5vw,72px);margin-top:clamp(28px,4vw,48px);align-items:center}
+.mesa{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#5a3a26;box-shadow:0 18px 40px rgba(40,24,14,.24)}
+.mesa-esc{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.mesa-esc.on{opacity:1;visibility:visible;transition:opacity .6s}
+.mesa-fondo{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mesa-plato{position:absolute;aspect-ratio:1;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;color:inherit}
+.mesa-plato img{position:absolute;inset:11.5%;width:77%;height:77%;display:block;transition:transform .35s cubic-bezier(.2,.8,.3,1);filter:drop-shadow(5px 7px 5px rgba(50,30,15,.45))}
+[data-esc="almuerzo"] .mesa-plato img{inset:8.5%;width:83%;height:83%}
+.mesa-plato.llena img{inset:0;width:100%;height:100%;filter:drop-shadow(8px 4px 9px rgba(20,8,10,.6)) sepia(.18) brightness(.94)}
+[data-esc="antojo"] .mesa-plato:not(.llena) img{filter:drop-shadow(8px -2px 6px rgba(40,18,24,.55)) sepia(.16) brightness(.97)}
+.mesa-plato::after{content:"";position:absolute;inset:0;border-radius:50%;transition:box-shadow .2s;pointer-events:none}
+.mesa-plato:hover img{transform:scale(1.04)}
+.mesa-plato[aria-pressed=true] img{transform:scale(1.07)}
+.mesa-plato[aria-pressed=true]::after{box-shadow:0 0 0 4px #ffc44d,0 0 34px rgba(255,190,80,.55)}
+.mesa-plato:focus-visible{outline:none}
+.mesa-plato:focus-visible::after{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--sea)}
+.mesa-plato span{position:absolute;left:50%;bottom:-1%;transform:translateX(-50%);max-width:112%;width:max-content;background:rgba(255,255,255,.95);color:var(--ink);font:700 14px/1.2 var(--text);padding:6px 11px;border-radius:4px;box-shadow:0 2px 8px rgba(30,16,8,.3);z-index:1}
+.mesa-plato[aria-pressed=true] span{background:#ffc44d}
+.carta-col + .carta-col:not([hidden]){margin-top:40px}
+.lista .carta-col{margin-top:0!important}
+.carta-mom{font:400 clamp(24px,2.4vw,32px)/1.2 var(--display);color:var(--ink)}
+.carta-nota{color:var(--muted);margin-top:4px}
+.carta-lista{list-style:none;padding:0;margin:20px 0 0}
+.plato{border-top:1px solid var(--line);padding:16px 0 16px 18px;position:relative;cursor:pointer}
+.plato::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:2px;background:transparent;transition:background .2s}
+.plato.sel::before{background:#e4a93a}
+.plato h4{font:400 21px/1.25 var(--display);color:var(--ink);margin:0;display:inline}
+.plato-de{font:600 14px/1.4 var(--text);color:var(--sea);margin-left:10px}
+.plato p{color:var(--muted);margin-top:6px;line-height:1.5}
+.plato-acc{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:8px}
+.plato-acc a{color:var(--sea);font-weight:700;padding:8px 0}
+.lista .plato:not(.sel) .plato-acc{display:none}
+.comer-pie{margin-top:clamp(32px,4vw,52px);color:var(--muted)}
 .comer-pie a{color:var(--sea);font-weight:600}
 .creditos{margin-top:14px;font-size:13px;color:var(--muted);max-width:90ch}
 .creditos summary{cursor:pointer;width:max-content}
 .creditos p{margin-top:8px;line-height:1.6}
 .creditos a{color:inherit}
-@media (max-width:960px){.carta{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:420px){.plato{grid-template-columns:84px minmax(0,1fr)}.plato-foto{width:84px;height:84px}}
+@media (max-width:960px){.com-grid{grid-template-columns:minmax(0,1fr)}.mesa{max-width:640px;width:100%;margin:0 auto}}
+@media (max-width:600px){.com-tabs{width:100%}.com-tabs button{flex:1;padding:0 8px}.mesa-plato span{font-size:11.5px;padding:4px 7px}.mesa-plato img{filter:drop-shadow(3px 4px 3px rgba(50,30,15,.45))}.mesa-plato[aria-pressed=true]::after{box-shadow:0 0 0 3px #ffc44d}}
+@media (prefers-reduced-motion:reduce){.mesa-esc,.mesa-plato img{transition:none}}
 </style>
